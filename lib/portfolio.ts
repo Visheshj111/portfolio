@@ -27,19 +27,19 @@ export type Project = {
 
 export const projects: Project[] = [
   {
-    id: "queueshield", number: "01", name: "QueueShield", category: "Systems",
+    id: "queueshield", number: "01", name: "API Rate Limiting Gateway", category: "Systems",
     headline: "One limit. Every instance.",
-    description: "A distributed rate limiter and job queue. Shared Redis state keeps API instances on the same budget, while PostgreSQL keeps the decision trail.",
-    stack: ["TypeScript", "Next.js", "Express", "Redis", "PostgreSQL", "BullMQ"],
-    repository: `${profile.github}/api-rate-limiting-system`, status: "Personal project",
-    problem: "A limit stored in one API process becomes a different limit when another process handles the next request. QueueShield moves the admission decision into shared state and records what happened afterward.",
+    description: "An API gateway with per-client and per-route request budgets. Redis shares limits across API instances, and MongoDB stores request decisions and job history.",
+    stack: ["TypeScript", "React", "Express", "MongoDB", "Redis", "BullMQ"],
+    repository: `${profile.github}/api-rate-limiting-gateway`, status: "Personal project",
+    problem: "API clients need consistent request budgets across multiple API processes. The gateway makes each admission decision against shared state and records the result.",
     decisions: [
-      { title: "Atomic admission", description: "Token Bucket and Sliding Window use Redis Lua scripts and Redis time, avoiding a separate read/check/write race between API processes." },
-      { title: "A durable handoff", description: "An admitted probe creates a PostgreSQL job record before enqueueing. Deterministic BullMQ job IDs and reconciliation recover pending delivery when the queue is unavailable." },
-      { title: "Account boundaries", description: "Revocable sessions, owner-scoped queries, and authenticated encryption for stored API keys keep the management workflow tied to its account." },
+      { title: "Atomic admission", description: "Token Bucket and Sliding Window use Redis Lua scripts and Redis time so concurrent checks share the same budget." },
+      { title: "A durable handoff", description: "MongoDB stores an admitted probe before BullMQ enqueues it. Reconciliation recovers jobs after a queue outage." },
+      { title: "Account boundaries", description: "Revocable sessions, owner-scoped queries, and encryption for API keys keep management data tied to its account." },
     ],
-    validation: "Unit, integration, and browser checks cover admission, account isolation, history, and queue behavior. The original limiter and queue workflow has a verified passing CI run.",
-    boundary: "The original worker demonstrates processing with a simulated task. Delivery is at least once; a real business side effect still needs idempotency. Gateway extensions are ongoing work.",
+    validation: "Verified with unit tests, live MongoDB and Redis integration tests, and desktop and mobile browser checks. Concurrent requests through two API processes had the expected admission and rejection counts.",
+    boundary: "The job worker runs a simulated task. The gateway forwards standard HTTP requests to operator-approved upstreams.",
   },
   {
     id: "claude", number: "02", name: "Claude Usage", category: "Extensions",

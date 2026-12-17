@@ -37,9 +37,9 @@ export default function RateLimitPlayground() {
     setEntries(previous => [entry, ...previous].slice(0, 3));
   }
   return <div className="playground">
-    <div className="playground-top"><span className="window-dots" aria-hidden="true"><i /><i /><i /></span><span>queueshield / a little playground</span><ShieldCheck size={15} /></div>
+    <div className="playground-top"><span className="window-dots" aria-hidden="true"><i /><i /><i /></span><span>API rate limiting / playground</span><ShieldCheck size={15} /></div>
     <div className="playground-body">
-      <div className="playground-title"><div><span className="eyebrow">Try the idea</span><h2>Traffic, meet boundaries.</h2></div><a href="https://github.com/Visheshj111/api-rate-limiting-system" target="_blank" rel="noreferrer" aria-label="QueueShield source code"><ArrowUpRight size={20} /></a></div>
+      <div className="playground-title"><div><span className="eyebrow">Try the idea</span><h2>Traffic, meet boundaries.</h2></div><a href="https://github.com/Visheshj111/api-rate-limiting-gateway" target="_blank" rel="noreferrer" aria-label="API Rate Limiting Gateway source code"><ArrowUpRight size={20} /></a></div>
       <div className="demo-switch" role="group" aria-label="Rate limiter algorithm"><button aria-pressed={algorithm === "token_bucket"} onClick={() => reset("token_bucket")}>Token bucket</button><button aria-pressed={algorithm === "sliding_window"} onClick={() => reset("sliding_window")}>Sliding window</button></div>
       <div className="demo-reservoir">
         <div className="demo-budget"><span className="eyebrow">Available capacity</span><span><strong>{remaining}</strong> / {capacity}</span></div>
