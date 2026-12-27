@@ -1,6 +1,7 @@
-import React, { useLayoutEffect } from 'react'
+import React, { Suspense, useLayoutEffect } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Canvas, useThree } from '@react-three/fiber'
+import { Canvas, useLoader, useThree } from '@react-three/fiber'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { CatmullRomCurve3, Vector3 } from 'three'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -8,7 +9,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 gsap.registerPlugin(ScrollTrigger)
 
 const stops = [
-  { id: 'intro', target: [0, 0, 0], eye: [3, 1.7, 6], size: [2, 2, 2], color: '#ff8554' },
+  { id: 'intro', target: [0, 0, 0], eye: [2.7, 2.05, 6.2] },
   { id: 'gateway', target: [7, 0, -2], eye: [5.6, 0.7, 3], size: [3.6, 2, 0.42], color: '#90afff' },
   { id: 'claude', target: [14, 0.3, -3], eye: [15.6, 0, 2.8], size: [1.8, 2.9, 0.4], color: '#ff956a' },
   { id: 'eld', target: [21, 0, -1], eye: [19.4, 1.3, 4.5], size: [4, 1.9, 0.45], color: '#90afff' },
@@ -56,6 +57,16 @@ function CameraRig() {
   return null
 }
 
+function Desk() {
+  const { scene } = useLoader(GLTFLoader, '/desk.glb')
+  useLayoutEffect(() => {
+    scene.traverse(object => {
+      if (object.isMesh) object.castShadow = object.receiveShadow = true
+    })
+  }, [scene])
+  return <primitive object={scene} />
+}
+
 function Display({ stop }) {
   const [width, height, depth] = stop.size
   return (
@@ -75,11 +86,16 @@ function Display({ stop }) {
 createRoot(document.getElementById('root')).render(
   <main style={{ height: `${stops.length * 100}dvh` }}>
     <div style={{ position: 'sticky', top: 0, height: '100dvh' }}>
-      <Canvas frameloop="demand" camera={{ fov: 45 }}>
+      <Canvas shadows frameloop="demand" camera={{ fov: 45 }}>
         <CameraRig />
         <ambientLight intensity={0.65} />
-        <directionalLight position={[-4, 6, 4]} intensity={2.8} />
-        {stops.map(stop => <Display key={stop.id} stop={stop} />)}
+        <directionalLight position={[-4, 6, 4]} color="#ffdfb5" intensity={3.5}
+          castShadow shadow-mapSize={[1024, 1024]} shadow-normalBias={0.012}
+          shadow-camera-left={-2.5} shadow-camera-right={2.5}
+          shadow-camera-top={2.5} shadow-camera-bottom={-2.5} />
+        <directionalLight position={[3, 3, -4]} color="#82b6ff" intensity={3} />
+        <Suspense fallback={null}><Desk /></Suspense>
+        {stops.slice(1).map(stop => <Display key={stop.id} stop={stop} />)}
       </Canvas>
     </div>
   </main>,
