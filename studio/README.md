@@ -7,10 +7,11 @@ The camera moves through a sunlit studio. HTML captions follow the camera playhe
 | Scroll | View | Caption |
 | --- | --- | --- |
 | 0% | Wide opening on the desk | Vishesh Jangid · Full-stack developer |
-| 25% | Glide right and inward to a wide screen | API Rate Limiting Gateway |
-| 50% | Cross right to a portrait panel | Claude Usage |
-| 75% | Arc outward toward the daily log | ELD Trip Planner |
-| 100% | Settle at eye level on the final display | Olivier |
+| 20% | Glide right and inward to a wide screen | API Rate Limiting Gateway |
+| 40% | Cross right to a portrait panel | Claude Usage |
+| 60% | Arc outward toward the daily log | ELD Trip Planner |
+| 80% | Settle at eye level on the final display | Olivier |
+| 100% | Lift a letter from the envelope | Experience and contact |
 
 The header links to the project directory, GitHub and résumé. Skip 3D switches to the same directory.
 

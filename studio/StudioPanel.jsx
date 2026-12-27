@@ -1,9 +1,11 @@
 import React, { useLayoutEffect, useRef } from 'react'
 import { profile, projects } from '../lib/portfolio.ts'
+import { roles } from './experience.js'
 import Terminal from './Terminal.jsx'
 import { previews, previewUrl } from './stops.js'
 
 const panels = {
+  experience: { title: 'Experience', Content: Experience },
   skills: { title: 'Skills', Content: Skills },
   about: { title: 'About me', Content: About },
   terminal: { title: 'Terminal', Content: Terminal },
@@ -32,6 +34,16 @@ function Skills() {
       ))}
     </div>
   )
+}
+
+function Experience() {
+  return roles.map(role => (
+    <section className="experience-role" key={role.title}>
+      <strong>{role.title}</strong>
+      <small>{role.company}</small>
+      <p>{role.detail}</p>
+    </section>
+  ))
 }
 
 function About() {

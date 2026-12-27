@@ -1,7 +1,7 @@
 import React, { Suspense, useLayoutEffect, useRef, useState } from 'react'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { stops } from './stops.js'
+import { projectStops, stops } from './stops.js'
 import { Canvas, extend, useLoader, useThree } from '@react-three/fiber'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { CatmullRomCurve3, Vector3 } from 'three'
@@ -9,6 +9,7 @@ import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
 import { screenTexture } from './screens.js'
+import Letter from './Letter.jsx'
 import StudioEffects from './StudioEffects.jsx'
 
 extend({ RoundedBoxGeometry })
@@ -19,7 +20,7 @@ const curve = key => new CatmullRomCurve3(stops.map(stop => new Vector3(...stop[
 const path = curve('eye')
 const focus = curve('target')
 
-function CameraRig({ onStop, controls }) {
+function CameraRig({ onStop, controls, card }) {
   const { get, size } = useThree()
 
   useLayoutEffect(() => {
@@ -42,7 +43,7 @@ function CameraRig({ onStop, controls }) {
     function placeControls() {
       const layer = controls.current
       if (!layer) return
-      layer.inert = playhead.progress > .075
+      layer.inert = playhead.progress * (stops.length - 1) > .3
       if (layer.inert) return
       camera.updateMatrixWorld()
       const unit = size.height * camera.zoom / 6.25
@@ -70,7 +71,10 @@ function CameraRig({ onStop, controls }) {
       camera.position.x += offset.x * weight
       camera.position.y += offset.y * weight
       // Leave room under the display for the preview button without resizing the canvas.
-      const framing = portrait ? Math.min(t * segments, 1) : 0
+      const arrival = Math.max(0, 1 - (1 - playhead.progress) * segments * 2)
+      const reveal = arrival * arrival * (3 - 2 * arrival)
+      card.current?.position.setY(.07 + 1.23 * reveal)
+      const framing = portrait ? Math.min(t * segments, 1) * (1 - reveal) : 0
       camera.zoom = baseZoom * (1 - .15 * framing)
       camera.setViewOffset(size.width, size.height, 0, size.height * .073 * framing, size.width, size.height)
       camera.lookAt(aim)
@@ -106,7 +110,7 @@ function CameraRig({ onStop, controls }) {
       tween.kill()
       ScrollTrigger.clearScrollMemory()
     }
-  }, [get, size.width, size.height, onStop, controls])
+  }, [get, size.width, size.height, onStop, controls, card])
 
   return null
 }
@@ -186,6 +190,7 @@ function Display({ stop, compact, ready }) {
 }
 
 export default function World({ onStop, onReady, ready, controls, night, awake }) {
+  const card = useRef(null)
   const [query] = useState(() => matchMedia('(max-width: 800px), (pointer: coarse)'))
   const [compact, setCompact] = useState(query.matches)
   useLayoutEffect(() => {
@@ -195,7 +200,7 @@ export default function World({ onStop, onReady, ready, controls, night, awake }
   }, [query])
   return (
       <Canvas shadows="percentage" dpr={[1, compact ? 1.25 : 1.5]} flat frameloop="demand" camera={{ fov: 45 }}>
-        <CameraRig onStop={onStop} controls={controls} />
+        <CameraRig onStop={onStop} controls={controls} card={card} />
         <fog attach="fog" args={[night ? '#24233d' : '#ffddb0', 8.35, 12]} />
         <hemisphereLight args={night ? ['#7383f8', '#dc9968', .72] : ['#ffefdb', '#ffc89a', 1.14]} />
         <pointLight position={[-0.87, 1.08, 0.32]} color="#ff9c42" intensity={night ? 2.25 : .78} distance={3.5} />
@@ -208,7 +213,8 @@ export default function World({ onStop, onReady, ready, controls, night, awake }
           <Desk awake={awake} />
           <StudioEffects compact={compact} onReady={onReady} />
         </Suspense>
-        {stops.slice(1).map(stop => <Display ready={ready} compact={compact} key={stop.id + compact} stop={stop} />)}
+        <Letter position={stops.at(-1).target} card={card} night={night} />
+        {projectStops.map(stop => <Display ready={ready} compact={compact} key={stop.id + compact} stop={stop} />)}
       </Canvas>
   )
 }

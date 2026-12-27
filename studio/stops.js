@@ -4,7 +4,10 @@ export const stops = [
   { id: 'claude', target: [14, .19, -3], eye: [14.51, .42, 2.72], size: [2.09, 2.95, .4] },
   { id: 'eld', target: [21, -.15, -1], eye: [20.49, .3, 4.25], size: [4, 2.21, .45] },
   { id: 'olivier', target: [28, -.13, 0], eye: [28.32, .23, 5.3], size: [3.56, 2.44, .5] },
+  { id: 'contact', target: [35, 0, -1], eye: [35.45, .36, 4.75] },
 ]
+
+export const projectStops = stops.filter(stop => stop.size)
 
 export const previews = {
   queueshield: 'Gateway routes and request budgets',

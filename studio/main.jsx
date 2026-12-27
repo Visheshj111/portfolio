@@ -4,7 +4,8 @@ import { profile, projects } from '../lib/portfolio.ts'
 import resume from '../public/resume.pdf?url'
 import '@fontsource-variable/fraunces/index.css'
 import '@fontsource-variable/manrope/index.css'
-import { stops, previews, previewUrl } from './stops.js'
+import { projectStops, stops, previews, previewUrl } from './stops.js'
+import { roles } from './experience.js'
 import StudioPanel from './StudioPanel.jsx'
 import './studio.css'
 
@@ -48,7 +49,8 @@ function Scene({ onStop, night, toggleNight, openPanel }) {
   )
 }
 
-const featured = stops.slice(1).map(stop => projects.find(project => project.id === stop.id))
+const lastStop = stops.length - 1
+const featured = projectStops.map(stop => projects.find(project => project.id === stop.id))
 
 function External({ href, children, className }) {
   return <a className={className} href={href} target="_blank" rel="noreferrer">{children} <span aria-hidden="true">↗</span></a>
@@ -60,10 +62,12 @@ function Header({ plain, staticOnly }) {
       <a className="mark" href="#home" onClick={() => window.scrollTo(0, 0)} aria-label="Vishesh Jangid home">vj<b>.</b></a>
       <nav aria-label="Portfolio">
         <a href={plain ? '#work' : '#projects'}>Projects</a>
+        {!staticOnly && (plain ? <a className="contact-nav" href="#contact">Contact</a> :
+          <button className="contact-nav" onClick={() => goTo(lastStop)}>Contact</button>)}
         <External href={profile.github}>GitHub</External>
         <External href={resume}>Résumé</External>
       </nav>
-      {staticOnly ? <a className="toggle" href={`mailto:${profile.email}`}>Contact</a> :
+      {staticOnly ? <a className="toggle" href="#contact">Contact</a> :
       <a className="toggle" href={plain ? '#home' : '#projects'}>{plain ? 'View 3D' : 'Skip 3D'}</a>}
     </header>
   )
@@ -107,6 +111,29 @@ function Intro({ plain }) {
   )
 }
 
+function Closing({ openPanel }) {
+  return (
+    <section className="closing" id="contact" aria-labelledby="closing-title">
+      <div className="label">Experience · {profile.location}</div>
+      <h2 id="closing-title">Let’s talk<b>.</b></h2>
+      <ul>
+        {roles.map(role => <li key={role.title}>
+          <strong>{role.title}</strong>
+          <span>{role.company}</span>
+        </li>)}
+      </ul>
+      <button className="role-details" aria-haspopup="dialog" onClick={() => openPanel('experience')}>
+        View experience <span aria-hidden="true">→</span>
+      </button>
+      <div className="actions">
+        <a className="primary" href={`mailto:${profile.email}`}>Email me ↗</a>
+        <External href={profile.linkedin}>LinkedIn</External>
+      </div>
+      <a className="address" href={`mailto:${profile.email}`}>{profile.email}</a>
+    </section>
+  )
+}
+
 function goTo(index) {
   const distance = document.documentElement.scrollHeight - window.innerHeight
   window.scrollTo({ top: distance * index / (stops.length - 1), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
@@ -116,6 +143,7 @@ function Gallery({ openPanel }) {
   const [night, setNight] = useState(false)
   const [index, setIndex] = useState(0)
   const project = featured[index - 1]
+  const closing = index === lastStop
   return (
     <main style={{ height: `${stops.length * 100}dvh` }}>
       <div className="viewport" id="home" data-night={night}>
@@ -123,20 +151,20 @@ function Gallery({ openPanel }) {
         {project && <PreviewButton project={project} openPanel={openPanel} />}
         <div className="copy" aria-live="polite" aria-atomic="true">
           <div className="caption" key={index}>
-            {project ? <ProjectCopy project={project} /> : <Intro />}
+            {closing ? <Closing openPanel={openPanel} /> : project ? <ProjectCopy project={project} /> : <Intro />}
           </div>
         </div>
         <footer>
           <div className="steps" aria-label="Scene navigation">
-            {[profile, ...featured].map((item, i) => (
+            {[profile, ...featured, { name: 'Experience and contact' }].map((item, i) => (
               <button key={item.name} aria-label={item.name} title={item.name}
                 aria-current={index === i ? 'step' : undefined} onClick={() => goTo(i)}>
                 {String(i).padStart(2, '0')}
               </button>
             ))}
           </div>
-          <button className="advance" onClick={() => goTo(index === featured.length ? 0 : index + 1)}>
-            {index === featured.length ? 'Back to top ↑' : index ? 'Next project ↓' : 'Scroll to explore ↓'}
+          <button className="advance" onClick={() => goTo(closing ? 0 : index + 1)}>
+            {closing ? 'Back to top ↑' : index === lastStop - 1 ? 'Contact ↓' : index ? 'Next project ↓' : 'Scroll to explore ↓'}
           </button>
         </footer>
       </div>
@@ -149,7 +177,7 @@ let webglAvailable
 
 function viewMode() {
   if (motion.matches || webglAvailable === false) return 'static'
-  if (location.hash === '#projects' || location.hash === '#work') return 'directory'
+  if (location.hash === '#projects' || location.hash === '#work' || location.hash === '#contact') return 'directory'
   if (webglAvailable === undefined) {
     const context = document.createElement('canvas').getContext('webgl2')
     webglAvailable = Boolean(context)
@@ -163,9 +191,14 @@ function Portfolio() {
   const [mode, setMode] = useState(viewMode)
   const plain = mode !== 'studio'
   useLayoutEffect(() => {
+    if (plain && ['#work', '#contact'].includes(location.hash)) {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView()
+    }
+  }, [plain])
+  useLayoutEffect(() => {
     function changeView() {
       setMode(viewMode())
-      if (location.hash !== '#work') window.scrollTo(0, 0)
+      if (!['#work', '#contact'].includes(location.hash)) window.scrollTo(0, 0)
     }
     window.addEventListener('hashchange', changeView)
     motion.addEventListener('change', changeView)
@@ -191,6 +224,7 @@ function Portfolio() {
               <ProjectCopy project={project} />
             </article>)}
           </div>
+          <Closing openPanel={setPanel} />
         </main>
       ) : <Gallery openPanel={setPanel} />}
       {panel && <StudioPanel panel={panel} onClose={() => setPanel(null)} />}
