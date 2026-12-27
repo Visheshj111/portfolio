@@ -32,3 +32,5 @@ The desk generator applies Meshopt compression. Rebuild the GLB after geometry c
 ## Desk controls
 
 Select the lamp to switch between daylight and night for this gallery visit. The monitor moves to the first project. Select the cat to wake it or let it sleep. Each control accepts touch, mouse, Enter and Space. Only fine pointers move the camera, and only in the opening scene.
+
+The books open Skills, with an expandable example and repository link for each project. The framed flower opens About Me. Both panels are also available in the plain directory. Close with Escape, the close button or the backdrop.

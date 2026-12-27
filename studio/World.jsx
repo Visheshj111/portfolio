@@ -29,6 +29,8 @@ function CameraRig({ onStop, controls }) {
     const offset = { x: 0, y: 0 }
     const fine = matchMedia('(hover: hover) and (pointer: fine)')
     const targets = [
+      new Vector3(-.36, 2.12, -.62),
+      new Vector3(.978, 2.245, -.82),
       new Vector3(-1.01, 1.38, 0),
       new Vector3(0, .72, .25),
       new Vector3(1.16, -1.17, 1.45),
@@ -42,6 +44,7 @@ function CameraRig({ onStop, controls }) {
       camera.updateMatrixWorld()
       const unit = size.height * camera.zoom / 6.25
       layer.style.setProperty('--unit', unit + 'px')
+      layer.classList.toggle('tight', unit < 62)
       targets.forEach((target, i) => {
         point.copy(target).project(camera)
         const button = layer.children[i]
@@ -70,7 +73,7 @@ function CameraRig({ onStop, controls }) {
       gsap.to(offset, { x, y, duration: .55, ease: 'power2.out', overwrite: true, onUpdate: renderPose })
     }
     function follow(event) {
-      if (fine.matches && event.pointerType === 'mouse' && playhead.progress < .25) {
+      if (!document.querySelector('dialog[open]') && fine.matches && event.pointerType === 'mouse' && playhead.progress < .25) {
         move((event.clientX / innerWidth - .5) * .58, (.5 - event.clientY / innerHeight) * .38)
       }
     }

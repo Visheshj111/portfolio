@@ -5,6 +5,7 @@ import resume from '../public/resume.pdf?url'
 import '@fontsource-variable/fraunces/index.css'
 import '@fontsource-variable/manrope/index.css'
 import { stops } from './stops.js'
+import StudioPanel from './StudioPanel.jsx'
 import './studio.css'
 
 const World = React.lazy(() => import('./World.jsx'))
@@ -17,7 +18,7 @@ class SceneBoundary extends React.Component {
   }
 }
 
-function Scene({ onStop, night, toggleNight }) {
+function Scene({ onStop, night, toggleNight, openPanel }) {
   const controls = useRef(null)
   const [awake, setAwake] = useState(false)
   const [ready, setReady] = useState(false)
@@ -28,6 +29,10 @@ function Scene({ onStop, night, toggleNight }) {
           <World onStop={onStop} onReady={setReady} controls={controls} awake={awake} night={night} />
         </Suspense>
         <div className="hotspots" ref={controls} hidden={!ready} role="group" aria-label="Desk controls">
+          <button className="spot shelf" aria-label="Skills" aria-haspopup="dialog"
+            data-hint="Skills" onClick={() => openPanel('skills')} />
+          <button className="spot print" aria-label="About me" aria-haspopup="dialog"
+            data-hint="About me" onClick={() => openPanel('about')} />
           <button className="spot lamp" aria-label="Night mode" aria-pressed={night}
             data-hint={night ? 'Daylight' : 'Night mode'} onClick={toggleNight} />
           <button className="spot monitor" aria-label="Explore projects on the monitor"
@@ -95,14 +100,14 @@ function goTo(index) {
   window.scrollTo({ top: distance * index / (stops.length - 1), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
 }
 
-function Gallery() {
+function Gallery({ openPanel }) {
   const [night, setNight] = useState(false)
   const [index, setIndex] = useState(0)
   const project = featured[index - 1]
   return (
     <main style={{ height: `${stops.length * 100}dvh` }}>
       <div className="viewport" id="home" data-night={night}>
-        <Scene onStop={setIndex} night={night} toggleNight={() => setNight(!night)} />
+        <Scene openPanel={openPanel} onStop={setIndex} night={night} toggleNight={() => setNight(!night)} />
         <div className="copy" aria-live="polite" aria-atomic="true">
           <div className="caption" key={index}>
             {project ? <ProjectCopy project={project} /> : <Intro />}
@@ -141,6 +146,7 @@ function viewMode() {
 }
 
 function Portfolio() {
+  const [panel, setPanel] = useState(null)
   const [mode, setMode] = useState(viewMode)
   const plain = mode !== 'studio'
   useLayoutEffect(() => {
@@ -161,11 +167,16 @@ function Portfolio() {
       {plain ? (
         <main className="directory">
           <Intro plain />
+          <div className="directory-info">
+            <button aria-haspopup="dialog" onClick={() => setPanel('skills')}>Skills</button>
+            <button aria-haspopup="dialog" onClick={() => setPanel('about')}>About me</button>
+          </div>
           <div className="grid" id="work">
             {featured.map(project => <article key={project.id}><ProjectCopy project={project} /></article>)}
           </div>
         </main>
-      ) : <Gallery />}
+      ) : <Gallery openPanel={setPanel} />}
+      {panel && <StudioPanel panel={panel} onClose={() => setPanel(null)} />}
     </>
   )
 }
