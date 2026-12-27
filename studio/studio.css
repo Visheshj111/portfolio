@@ -84,7 +84,8 @@ article h2 { font-size: clamp(32px, 3.5vw, 54px); }
   .copy { top: 42%; }
   .copy .stack { display: none; }
 }
-header:has(.toggle[href="#home"]) { background: #181619; }
+#work { scroll-margin-top: max(76px, 12dvh); }
+header.solid { background: #181619; }
 .stage[data-ready="false"] { opacity: 0; }
 .stage[data-ready="true"] { transition: opacity .45s ease-out; }
 .loader {

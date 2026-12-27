@@ -1,12 +1,14 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
 
 // Illustrations of project workflows, independent of the interactive HTML.
-export function screenTexture(id, aspect) {
+export function screenTexture(id, aspect, compact) {
   const canvas = document.createElement('canvas')
-  canvas.height = 640
-  canvas.width = Math.round(640 * aspect)
+  const scale = compact ? 0.6 : 1
+  canvas.height = 640 * scale
+  const w = Math.round(640 * aspect)
+  canvas.width = Math.round(w * scale)
   const ctx = canvas.getContext('2d')
-  const w = canvas.width
+  ctx.scale(scale, scale)
   const cream = '#ffe9ce', orange = '#ff8953', green = '#a4e6ba', slate = '#353239'
 
   function rect(x, y, width, height, color, radius = 10) {

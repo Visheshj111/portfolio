@@ -1,103 +1,13 @@
 import React, { Suspense, useLayoutEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Canvas, useLoader, useThree } from '@react-three/fiber'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { CatmullRomCurve3, Vector3 } from 'three'
-import { gsap } from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
-
 import { profile, projects } from '../lib/portfolio.ts'
 import resume from '../public/resume.pdf?url'
 import '@fontsource-variable/fraunces/index.css'
 import '@fontsource-variable/manrope/index.css'
-import { screenTexture } from './screens.js'
-import StudioEffects from './StudioEffects.jsx'
+import { stops } from './stops.js'
 import './studio.css'
 
-gsap.registerPlugin(ScrollTrigger)
-
-const stops = [
-  { id: 'intro', target: [0, 0, 0], eye: [2.7, 2.05, 6.2] },
-  { id: 'queueshield', target: [7, 0, -2], eye: [5.6, 0.7, 3], size: [3.6, 2, 0.42], color: '#90afff' },
-  { id: 'claude', target: [14, 0.3, -3], eye: [15.6, 0, 2.8], size: [1.8, 2.9, 0.4], color: '#ff956a' },
-  { id: 'eld', target: [21, 0, -1], eye: [19.4, 1.3, 4.5], size: [4, 1.9, 0.45], color: '#90afff' },
-  { id: 'olivier', target: [28, 0, 0], eye: [28, 0, 5], size: [3, 2.2, 0.5], color: '#ff8554' },
-]
-
-const curve = key => new CatmullRomCurve3(stops.map(stop => new Vector3(...stop[key])))
-const path = curve('eye')
-const focus = curve('target')
-
-function CameraRig({ onStop }) {
-  const { get, size } = useThree()
-
-  useLayoutEffect(() => {
-    const { camera, invalidate } = get()
-    const aim = new Vector3()
-    const playhead = { progress: 0 }
-    function renderPose() {
-      const segments = stops.length - 1
-      const phase = playhead.progress * segments * 2 * Math.PI
-      // Slow down near each display without snapping or trapping scroll.
-      const t = playhead.progress - 0.65 * Math.sin(phase) / (segments * 2 * Math.PI)
-      path.getPoint(t, camera.position)
-      camera.position.z += (1 - Math.cos(phase)) * 0.95
-      focus.getPoint(t, aim)
-      camera.lookAt(aim)
-      onStop(Math.round(playhead.progress * segments))
-      invalidate()
-    }
-
-    // Keep a minimum horizontal field of view on narrow screens.
-    camera.zoom = Math.min(1, size.width / size.height / 1.22)
-    camera.updateProjectionMatrix()
-    const tween = gsap.to(playhead, {
-      progress: 1,
-      ease: 'none',
-      onUpdate: renderPose,
-      scrollTrigger: { start: 0, end: 'max', scrub: 0.35 },
-    })
-    renderPose()
-    return () => {
-      tween.scrollTrigger.kill()
-      tween.kill()
-    }
-  }, [get, size.width, size.height, onStop])
-
-  return null
-}
-
-function Desk() {
-  const { scene } = useLoader(GLTFLoader, '/desk.glb')
-  useLayoutEffect(() => {
-    scene.traverse(object => {
-      if (object.isMesh) object.castShadow = object.receiveShadow = true
-    })
-  }, [scene])
-  return <primitive object={scene} />
-}
-
-function Display({ stop }) {
-  const [width, height, depth] = stop.size
-  const [screen] = useState(() => screenTexture(stop.id, width / height))
-  useLayoutEffect(() => () => screen.dispose(), [screen])
-  return (
-    <group position={stop.target}>
-      <mesh>
-        <boxGeometry args={stop.size} />
-        <meshLambertMaterial color={stop.color} />
-      </mesh>
-      <mesh position={[0, 0, depth / 2 + 0.005]}>
-        <planeGeometry args={[width - .13, height - .13]} />
-        <meshBasicMaterial map={screen} toneMapped={false} />
-      </mesh>
-      <mesh position={[0, -height / 2 - 0.25, 0]}>
-        <boxGeometry args={[width + 0.35, 0.5, depth + 0.45]} />
-        <meshLambertMaterial color="#414b65" />
-      </mesh>
-    </group>
-  )
-}
+const World = React.lazy(() => import('./World.jsx'))
 
 class SceneBoundary extends React.Component {
   state = { failed: false }
@@ -112,49 +22,32 @@ function Scene({ onStop }) {
   return (
     <SceneBoundary>
       <div className="stage" aria-hidden="true" data-ready={ready}>
-        <World onStop={onStop} onReady={setReady} />
+        <Suspense fallback={null}>
+          <World onStop={onStop} onReady={setReady} />
+        </Suspense>
       </div>
       {!ready && <div className="loader" role="status"><span className="mark">vj<b>.</b></span>Loading studio</div>}
     </SceneBoundary>
   )
 }
 
-function World({ onStop, onReady }) {
-  return (
-      <Canvas shadows flat frameloop="demand" camera={{ fov: 45 }}>
-        <CameraRig onStop={onStop} />
-        <fog attach="fog" args={['#39282a', 6.7, 12]} />
-        <hemisphereLight args={['#ffefdb', '#9a8eb0', 0.76]} />
-        <pointLight position={[-0.87, 1.08, 0.32]} color="#ff9c42" intensity={0.78} distance={2.4} />
-        <directionalLight position={[-4, 6, 4]} color="#ffdfb5" intensity={2.65}
-          castShadow shadow-mapSize={[1024, 1024]} shadow-normalBias={0.012}
-          shadow-camera-left={-2.5} shadow-camera-right={2.5}
-          shadow-camera-top={2.5} shadow-camera-bottom={-2.5} />
-        <directionalLight position={[3, 3, -4]} color="#82b6ff" intensity={2.55} />
-        <Suspense fallback={null}>
-          <Desk />
-          <StudioEffects onReady={onReady} />
-        </Suspense>
-        {stops.slice(1).map(stop => <Display key={stop.id} stop={stop} />)}
-      </Canvas>
-  )
-}
 const featured = stops.slice(1).map(stop => projects.find(project => project.id === stop.id))
 
 function External({ href, children, className }) {
   return <a className={className} href={href} target="_blank" rel="noreferrer">{children} <span aria-hidden="true">↗</span></a>
 }
 
-function Header({ plain }) {
+function Header({ plain, staticOnly }) {
   return (
-    <header>
+    <header className={plain ? "solid" : undefined}>
       <a className="mark" href="#home" onClick={() => window.scrollTo(0, 0)} aria-label="Vishesh Jangid home">vj<b>.</b></a>
       <nav aria-label="Portfolio">
-        <a href="#projects">Projects</a>
+        <a href={plain ? '#work' : '#projects'}>Projects</a>
         <External href={profile.github}>GitHub</External>
         <External href={resume}>Résumé</External>
       </nav>
-      <a className="toggle" href={plain ? '#home' : '#projects'}>{plain ? 'View 3D' : 'Skip 3D'}</a>
+      {staticOnly ? <a className="toggle" href={`mailto:${profile.email}`}>Contact</a> :
+      <a className="toggle" href={plain ? '#home' : '#projects'}>{plain ? 'View 3D' : 'Skip 3D'}</a>}
     </header>
   )
 }
@@ -222,24 +115,42 @@ function Gallery() {
   )
 }
 
+const motion = matchMedia('(prefers-reduced-motion: reduce)')
+let webglAvailable
+
+function viewMode() {
+  if (motion.matches || webglAvailable === false) return 'static'
+  if (location.hash === '#projects' || location.hash === '#work') return 'directory'
+  if (webglAvailable === undefined) {
+    const context = document.createElement('canvas').getContext('webgl2')
+    webglAvailable = Boolean(context)
+    context?.getExtension('WEBGL_lose_context')?.loseContext()
+  }
+  return webglAvailable ? 'studio' : 'static'
+}
+
 function Portfolio() {
-  const [plain, setPlain] = useState(location.hash === '#projects')
+  const [mode, setMode] = useState(viewMode)
+  const plain = mode !== 'studio'
   useLayoutEffect(() => {
     function changeView() {
-      ScrollTrigger.clearScrollMemory()
-      setPlain(location.hash === '#projects')
-      window.scrollTo(0, 0)
+      setMode(viewMode())
+      if (location.hash !== '#work') window.scrollTo(0, 0)
     }
     window.addEventListener('hashchange', changeView)
-    return () => window.removeEventListener('hashchange', changeView)
+    motion.addEventListener('change', changeView)
+    return () => {
+      motion.removeEventListener('change', changeView)
+      window.removeEventListener('hashchange', changeView)
+    }
   }, [])
   return (
     <>
-      <Header plain={plain} />
+      <Header plain={plain} staticOnly={mode === 'static'} />
       {plain ? (
         <main className="directory">
           <Intro plain />
-          <div className="grid">
+          <div className="grid" id="work">
             {featured.map(project => <article key={project.id}><ProjectCopy project={project} /></article>)}
           </div>
         </main>

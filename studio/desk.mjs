@@ -1,4 +1,8 @@
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir } from 'node:fs/promises'
+import { NodeIO } from '@gltf-transform/core'
+import { EXTMeshoptCompression, KHRMeshQuantization } from '@gltf-transform/extensions'
+import { meshopt } from '@gltf-transform/functions'
+import { MeshoptEncoder } from 'meshoptimizer'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -84,4 +88,10 @@ for (const [color, list] of parts) {
 }
 const data = await new GLTFExporter().parseAsync(scene, { binary:true })
 await mkdir('public', { recursive:true })
-await writeFile('public/desk.glb', new Uint8Array(data))
+await MeshoptEncoder.ready
+const io = new NodeIO()
+  .registerExtensions([EXTMeshoptCompression, KHRMeshQuantization])
+  .registerDependencies({ 'meshopt.encoder': MeshoptEncoder })
+const model = await io.readBinary(new Uint8Array(data))
+await model.transform(meshopt({ encoder: MeshoptEncoder, level: 'high' }))
+await io.write('public/desk.glb', model)

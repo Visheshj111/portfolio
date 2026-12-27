@@ -7,13 +7,13 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 
 // Keep R3F's on-demand loop. Only composite when the camera or assets change.
-export default function StudioEffects({ onReady }) {
+export default function StudioEffects({ onReady, compact }) {
   const composer = useRef(null)
   const rendered = useRef(false)
   const { gl, scene, camera, size, viewport, invalidate } = useThree()
 
   useLayoutEffect(() => {
-    if (!gl.extensions.has('EXT_color_buffer_float')) return
+    if (compact || !gl.extensions.has('EXT_color_buffer_float')) return
     const target = new WebGLRenderTarget(1, 1, {
       type: HalfFloatType,
       samples: Math.min(4, gl.capabilities.maxSamples),
@@ -32,13 +32,13 @@ export default function StudioEffects({ onReady }) {
       output.dispose()
       pipeline.dispose()
     }
-  }, [gl, scene, camera])
+  }, [gl, scene, camera, compact])
 
   useLayoutEffect(() => {
     composer.current?.setPixelRatio(Math.min(viewport.dpr, 1.5))
     composer.current?.setSize(size.width, size.height)
     invalidate()
-  }, [size.width, size.height, viewport.dpr, invalidate])
+  }, [size.width, size.height, viewport.dpr, invalidate, compact])
 
   useFrame((state, delta) => {
     if (composer.current) composer.current.render(delta)
