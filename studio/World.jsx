@@ -8,7 +8,7 @@ import { CatmullRomCurve3, Vector3 } from 'three'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
-import { screenTexture } from './screens.js'
+import { screenTexture, screenShader } from './screens.js'
 import Letter from './Letter.jsx'
 import StudioEffects from './StudioEffects.jsx'
 
@@ -83,7 +83,7 @@ function CameraRig({ onStop, controls, card }) {
         fog.near = 8.35 + intro * 6.75
         fog.far = 12 + intro * 7.5
       }
-      camera.setViewOffset(size.width, size.height, 0, size.height * .073 * framing, size.width, size.height)
+      camera.setViewOffset(size.width, size.height, 0, size.height * (.073 * framing + (portrait ? 0 : .052 * Math.max(0, 1 - Math.abs(t * segments - 2)))), size.width, size.height)
       camera.lookAt(aim)
       placeControls()
       onStop(Math.round(playhead.progress * segments))
@@ -146,19 +146,18 @@ function Desk({ awake }) {
   return <primitive object={scene} />
 }
 
-function Display({ stop, compact, ready }) {
+function Display({ stop, ready }) {
   const [width, height, depth] = stop.size
-  const material = useRef(null)
+  const [preview, setPreview] = useState(null)
   const invalidate = useThree(state => state.invalidate)
   useLayoutEffect(() => {
     if (!ready) return
-    const surface = material.current
+    let loaded
     let disposed = false
-    screenTexture(stop.id, compact).then(texture => {
+    screenTexture(stop.id).then(texture => {
       if (disposed) return texture.dispose()
-      surface.map = texture
-      surface.color.set('white')
-      surface.needsUpdate = true
+      loaded = texture
+      setPreview(texture)
       invalidate()
     }).catch(() => {
       // A missing preview should not block the desk or project links.
@@ -166,10 +165,9 @@ function Display({ stop, compact, ready }) {
     })
     return () => {
       disposed = true
-      surface.map?.dispose()
-      surface.map = null
+      loaded?.dispose()
     }
-  }, [stop.id, compact, ready, invalidate])
+  }, [stop.id, ready, invalidate])
   return (
     <group position={stop.target}>
       <mesh>
@@ -182,7 +180,7 @@ function Display({ stop, compact, ready }) {
       </mesh>
       <mesh position={[0, 0, depth / 2 + .034]}>
         <planeGeometry args={[width - .2, height - .2]} />
-        <meshBasicMaterial ref={material} color="#251d1a" toneMapped={false} />
+        {preview ? <shaderMaterial {...screenShader} uniforms={{ preview: { value: preview } }} /> : <meshBasicMaterial color="#251d1a" />}
       </mesh>
       <mesh position={[0, -height / 2 - .17, 0]}>
         <roundedBoxGeometry args={[.44, .4, .23, 1, .04]} />
@@ -221,7 +219,7 @@ export default function World({ onStop, onReady, ready, controls, night, awake }
           <StudioEffects compact={compact} onReady={onReady} />
         </Suspense>
         <Letter position={stops.at(-1).target} card={card} night={night} />
-        {projectStops.map(stop => <Display ready={ready} compact={compact} key={stop.id + compact} stop={stop} />)}
+        {projectStops.map(stop => <Display ready={ready} key={stop.id} stop={stop} />)}
       </Canvas>
   )
 }

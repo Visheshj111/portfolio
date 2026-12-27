@@ -1,19 +1,34 @@
-import { CanvasTexture, SRGBColorSpace } from 'three'
+import { TextureLoader } from 'three'
 import { previewUrl } from './stops.js'
 
-// The HTML viewer uses the original image. Limit GPU memory on smaller devices.
-export async function screenTexture(id, compact) {
-  const image = new Image()
-  image.src = previewUrl(id)
-  await image.decode()
-  const scale = Math.min(1, (compact ? 768 : 1280) / Math.max(image.width, image.height))
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.round(image.width * scale)
-  canvas.height = Math.round(image.height * scale)
-  const context = canvas.getContext('2d')
-  context.imageSmoothingQuality = 'high'
-  context.drawImage(image, 0, 0, canvas.width, canvas.height)
-  const texture = new CanvasTexture(canvas)
-  texture.colorSpace = SRGBColorSpace
-  return texture
+const loader = new TextureLoader()
+
+export function screenTexture(id) {
+  return loader.loadAsync(previewUrl(id))
+}
+
+// Sample the original UI in display space. A pixel-sized footprint preserves
+// fine rules and type while mipmaps still filter distant screens during travel.
+export const screenShader = {
+  vertexShader: `
+    varying vec2 coords;
+    void main() {
+      coords = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+    }`,
+  fragmentShader: `
+    varying vec2 coords;
+    uniform sampler2D preview;
+    void main() {
+      vec2 dx = dFdx(coords) / 3.;
+      vec2 dy = dFdy(coords) / 3.;
+      vec3 color = vec3(0.);
+      for (int i = -1; i <= 1; i++) {
+        for (int j = -1; j <= 1; j++) {
+          color += textureGrad(preview, coords + dx * float(i) + dy * float(j), dx, dy).rgb;
+        }
+      }
+      gl_FragColor = sRGBTransferEOTF(vec4(color / 9., 1.));
+      #include <colorspace_fragment>
+    }`,
 }

@@ -35,7 +35,7 @@ The background export batches objects by material, preserving the editable file.
 
 The project directory loads without Three.js when reduced motion is enabled, WebGL 2 is unavailable, or the URL ends in `#projects`. Changing the system motion preference also switches views while the studio is open.
 
-On narrow screens (800 CSS pixels or less) and devices with a coarse primary pointer, the studio skips bloom, caps pixel ratio at 1.25, uses 512 px shadows and scales display textures to 60% per axis. Other screens use a 1.5 cap and 1024 px shadows. Both modes render on demand.
+On narrow screens (800 CSS pixels or less) and devices with a coarse primary pointer, the studio skips bloom, caps pixel ratio at 1.25, uses 512 px shadows and keeps the original project screenshots. Other screens use a 1.5 cap and 1024 px shadows. Both modes render on demand.
 
 The desk generator applies Meshopt compression. Rebuild the GLB after geometry changes and commit the generated file alongside the source.
 
