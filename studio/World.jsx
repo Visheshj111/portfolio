@@ -207,16 +207,17 @@ export default function World({ onStop, onReady, ready, controls, night, awake }
       <Canvas shadows="percentage" dpr={[1, compact ? 1.25 : 1.5]} flat frameloop="demand" camera={{ fov: 45 }}>
         <CameraRig onStop={onStop} controls={controls} card={card} />
         <fog attach="fog" args={[night ? '#24233d' : '#ffddb0', 8.35, 12]} />
-        <hemisphereLight args={night ? ['#7383f8', '#dc9968', .72] : ['#ffefdb', '#ffc89a', 1.27]} />
-        <pointLight position={[-1.26, 1.29, .14]} color="#ff9c42" intensity={night ? 1.87 : .39} distance={3.5} />
-        <directionalLight position={[5.6, 6, 3]} color="#ffe9cf" intensity={night ? .54 : 2.55}
+        <hemisphereLight args={night ? ['#91a6ff', '#c38266', .87] : ['#fff5e5', '#ffc597', 1.14]} />
+        <pointLight position={[-1.19, 1.17, .19]} color="#ffaf52" intensity={night ? 2.1 : .24} distance={3.5} />
+        <directionalLight position={[6.3, 5, 3.8]} color={night ? '#afbdff' : '#fff0d5'} intensity={night ? .8 : 3.05}
+          shadow-radius={compact ? 1.8 : 3.6}
           castShadow key={String(compact)} shadow-mapSize={compact ? [512, 512] : [1024, 1024]} shadow-normalBias={0.012}
           shadow-camera-left={-4} shadow-camera-right={4}
           shadow-camera-top={4} shadow-camera-bottom={-4} />
-        <directionalLight position={[-3, 3, -4]} color={night ? "#869cff" : "#fff2df"} intensity={night ? 2.7 : 1.65} />
+        <directionalLight position={[-3, 3, -4]} color={night ? "#869cff" : "#ffe2b0"} intensity={night ? 2.9 : 1.4} />
         <Suspense fallback={null}>
           <Desk awake={awake} />
-          <StudioEffects compact={compact} onReady={onReady} />
+          <StudioEffects compact={compact} night={night} onReady={onReady} />
         </Suspense>
         <Letter position={stops.at(-1).target} card={card} night={night} />
         {projectStops.map(stop => <Display ready={ready} key={stop.id} stop={stop} />)}

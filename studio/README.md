@@ -37,7 +37,7 @@ The project directory loads without Three.js when reduced motion is enabled, Web
 
 On narrow screens (800 CSS pixels or less) and devices with a coarse primary pointer, the studio skips bloom, caps pixel ratio at 1.25, uses 512 px shadows and keeps the original project screenshots. Other screens use a 1.5 cap and 1024 px shadows. Both modes render on demand.
 
-The desk generator applies Meshopt compression. Rebuild the GLB after geometry changes and commit the generated file alongside the source.
+The Blender export samples 32 rays per vertex to bake short-range ambient occlusion into vertex colors. Daylight, lamp light and shadows remain dynamic. The desk generator applies Meshopt compression. Rebuild the GLB after geometry changes and commit the generated file alongside the source.
 
 ## Desk controls
 

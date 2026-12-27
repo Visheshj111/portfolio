@@ -1,8 +1,42 @@
 import bpy
+from math import cos, sin, sqrt
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 scene = bpy.context.scene
+
+def bake_contacts(objects):
+    """Bake nearby occlusion into vertex colors, keeping direct lights dynamic."""
+    vertices, faces = [], []
+    for obj in objects:
+        offset = len(vertices)
+        vertices.extend(obj.matrix_world @ v.co for v in obj.data.vertices)
+        faces.extend(tuple(offset + i for i in p.vertices) for p in obj.data.polygons)
+    tree = BVHTree.FromPolygons(vertices, faces)
+    samples = []
+    for i in range(32):
+        r = sqrt((i + .5) / 32)
+        a = i * 2.399963
+        samples.append(Vector((r*cos(a), r*sin(a), sqrt(1-r*r))))
+    for obj in objects:
+        mesh = obj.data
+        mat = mesh.materials[0].name
+        if mat in ('Bulb','Phosphor','Source','Terminal','Editor'): continue
+        colors = mesh.color_attributes.new(name='Contact', type='BYTE_COLOR', domain='POINT')
+        rotation = obj.matrix_world.to_3x3()
+        for v in mesh.vertices:
+            n = (rotation @ v.normal).normalized()
+            start = obj.matrix_world @ v.co + n * .005
+            align = n.to_track_quat('Z','Y')
+            occlusion = 0
+            for ray in samples:
+                distance = tree.ray_cast(start, align @ ray, .48)[3]
+                if distance is not None:
+                    occlusion += (1-distance/.48)**2
+            factor = 1 - .87 * occlusion / len(samples)
+            colors.data[v.index].color = (factor, factor**1.15, factor**1.32, 1)
 
 # Combine only the export copy. Preserve the original parts and modifiers in the blend.
 def export():
@@ -28,8 +62,11 @@ def export():
         with bpy.context.temp_override(active_object=group[0],selected_editable_objects=group):
             bpy.ops.object.join()
     bpy.ops.object.select_all(action='DESELECT')
+    bpy.context.view_layer.update()
+    bake_contacts([obj for obj in scene.objects if obj.type=='MESH'])
     for obj in scene.objects:
         if obj.type=='MESH' or obj.name in ('CatHead','CatEyes'): obj.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(ROOT/'atelier.raw.glb'),export_format='GLB',use_selection=True,
-        export_image_format='JPEG', export_jpeg_quality=73,export_animations=False,export_cameras=False,export_lights=False)
+        export_vertex_color='ACTIVE', export_image_format='JPEG', export_jpeg_quality=82,
+        export_animations=False,export_cameras=False,export_lights=False)
 export()
