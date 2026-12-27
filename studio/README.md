@@ -2,7 +2,7 @@
 
 Run `npm ci` and `npm run dev` here. This standalone Vite prototype leaves the Next.js homepage in place.
 
-The camera moves through a dark studio. HTML captions follow the camera playhead. The screens are workflow illustrations.
+The camera moves through a sunlit studio. HTML captions follow the camera playhead. The screens are workflow illustrations.
 
 | Scroll | View | Caption |
 | --- | --- | --- |
@@ -10,9 +10,9 @@ The camera moves through a dark studio. HTML captions follow the camera playhead
 | 25% | Glide right and inward to a wide screen | API Rate Limiting Gateway |
 | 50% | Cross right to a portrait panel | Claude Usage |
 | 75% | Arc outward toward a map display | ELD Trip Planner |
-| 100% | Settle at eye level on the final display | Olivier · Contact |
+| 100% | Settle at eye level on the final display | Olivier |
 
-Keep project links, GitHub, résumé and Skip 3D accessible from the start when adding HTML.
+The header links to the project directory, GitHub and résumé. Skip 3D switches to the same directory.
 
 References for the 3D viewport and spatial navigation
 

@@ -20,7 +20,7 @@ export default function StudioEffects({ onReady, compact }) {
     })
     const pipeline = new EffectComposer(gl, target)
     const render = new RenderPass(scene, camera)
-    const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.24, 0.36, 0.88)
+    const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.16, 0.31, 1.32)
     const output = new OutputPass()
     pipeline.addPass(render)
     pipeline.addPass(bloom)

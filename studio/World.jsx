@@ -1,7 +1,8 @@
 import React, { Suspense, useLayoutEffect, useState } from 'react'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { stops } from './stops.js'
-import { Canvas, useLoader, useThree } from '@react-three/fiber'
+import { Canvas, extend, useLoader, useThree } from '@react-three/fiber'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { CatmullRomCurve3, Vector3 } from 'three'
 import { gsap } from 'gsap'
@@ -9,6 +10,8 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
 import { screenTexture } from './screens.js'
 import StudioEffects from './StudioEffects.jsx'
+
+extend({ RoundedBoxGeometry })
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -73,16 +76,24 @@ function Display({ stop, compact }) {
   return (
     <group position={stop.target}>
       <mesh>
-        <boxGeometry args={stop.size} />
-        <meshLambertMaterial color={stop.color} />
+        <roundedBoxGeometry args={[...stop.size, 2, .11]} />
+        <meshStandardMaterial color="#ffe4be" />
       </mesh>
-      <mesh position={[0, 0, depth / 2 + 0.005]}>
-        <planeGeometry args={[width - .13, height - .13]} />
+      <mesh position={[0, 0, depth / 2]}>
+        <roundedBoxGeometry args={[width - .12, height - .12, .065, 2, .03]} />
+        <meshStandardMaterial color="#392825" />
+      </mesh>
+      <mesh position={[0, 0, depth / 2 + .034]}>
+        <planeGeometry args={[width - .2, height - .2]} />
         <meshBasicMaterial map={screen} toneMapped={false} />
       </mesh>
-      <mesh position={[0, -height / 2 - 0.25, 0]}>
-        <boxGeometry args={[width + 0.35, 0.5, depth + 0.45]} />
-        <meshLambertMaterial color="#414b65" />
+      <mesh position={[0, -height / 2 - .17, 0]}>
+        <roundedBoxGeometry args={[.44, .4, .23, 1, .04]} />
+        <meshStandardMaterial color="#88543a" />
+      </mesh>
+      <mesh position={[0, -height / 2 - .39, 0]}>
+        <roundedBoxGeometry args={[1.36, .14, .73, 2, .069]} />
+        <meshStandardMaterial color="#ee642b" />
       </mesh>
     </group>
   )
@@ -99,14 +110,14 @@ export default function World({ onStop, onReady }) {
   return (
       <Canvas shadows dpr={[1, compact ? 1.25 : 1.5]} flat frameloop="demand" camera={{ fov: 45 }}>
         <CameraRig onStop={onStop} />
-        <fog attach="fog" args={['#39282a', 6.7, 12]} />
-        <hemisphereLight args={['#ffefdb', '#9a8eb0', 0.76]} />
+        <fog attach="fog" args={['#ffddb0', 8.35, 12]} />
+        <hemisphereLight args={['#ffefdb', '#ffc89a', 1.14]} />
         <pointLight position={[-0.87, 1.08, 0.32]} color="#ff9c42" intensity={0.78} distance={2.4} />
-        <directionalLight position={[-4, 6, 4]} color="#ffdfb5" intensity={2.65}
+        <directionalLight position={[-4, 6, 4]} color="#ffe9cf" intensity={2.55}
           castShadow key={String(compact)} shadow-mapSize={compact ? [512, 512] : [1024, 1024]} shadow-normalBias={0.012}
           shadow-camera-left={-2.5} shadow-camera-right={2.5}
           shadow-camera-top={2.5} shadow-camera-bottom={-2.5} />
-        <directionalLight position={[3, 3, -4]} color="#82b6ff" intensity={2.55} />
+        <directionalLight position={[3, 3, -4]} color="#fff2df" intensity={1.65} />
         <Suspense fallback={null}>
           <Desk />
           <StudioEffects compact={compact} onReady={onReady} />

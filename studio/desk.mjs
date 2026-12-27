@@ -17,7 +17,7 @@ globalThis.FileReader = class {
 }
 
 const parts = new Map()
-const ivory = 0xffe4ba, orange = 0xe95420, ink = 0x242337, wood = 0xc77d49
+const ivory = 0xffe4ba, orange = 0xe95420, ink = 0x36251f, wood = 0xd58c52
 const mint = 0x70ffcc, glow = 0xffbf64
 function add(shape, color, x, y, z, rz = 0, ry = 0) {
   const g = shape.index ? shape.toNonIndexed() : shape
@@ -33,12 +33,15 @@ function cylinder(color,x,y,z,top,bottom,height,angle=0) {
   add(new T.CylinderGeometry(top,bottom,height,32),color,x,y,z,angle)
 }
 function oval(color,x,y,z,w,h,d,angle=0,turn=0) {
-  add(new T.SphereGeometry(1,16,10).scale(w,h,d),color,x,y,z,angle,turn)
+  add(new T.SphereGeometry(1,12,8).scale(w,h,d),color,x,y,z,angle,turn)
 }
 
-// Circular plinth, walnut desktop, drawer unit and legs.
-cylinder(ink,0,-1.53,0,2.18,2.12,.14)
-cylinder(0x515370,0,-1.47,0,2.15,2.17,.04)
+// Two tiers of maple framing a woven oval rug.
+box(wood,0,-1.57,.48,4.48,.23,3.57,.115)
+box(0xebaa67,0,-1.475,.48,4.46,.08,3.55,.04)
+for (const [i,color] of [ivory,orange,ivory,0xebaa67,ivory].entries()) {
+  add(new T.CylinderGeometry(1,1,.018,56).scale(1.85-i*.14,1,.96-i*.078),color,0,-1.428+i*.009,1.08)
+}
 box(wood,0,-.15,0,3.65,.16,1.55,.06)
 for (const z of [-.53,.53]) box(ink,-1.53,-.84,z,.12,1.25,.12,.025)
 box(wood,1.19,-.84,0,.93,1.25,1.27,.05)
@@ -80,10 +83,60 @@ cylinder(orange,1.38,.1,.4,.15,.13,.34)
 cylinder(ink,1.38,.27,.4,.13,.13,.01)
 add(new T.TorusGeometry(.089,.024,8,20),orange,1.53,.11,.4)
 
+// Upholstered swivel chair, turned toward the keyboard.
+const chairX = -.54, chairZ = 1.17
+cylinder(ink,chairX,-1.02,chairZ,.052,.062,.59)
+for (let i=0;i<5;i++) {
+  const a=i*2*Math.PI/5, dx=Math.cos(a), dz=-Math.sin(a)
+  add(new T.BoxGeometry(.49,.058,.065),ink,chairX+.23*dx,-1.26,chairZ+.23*dz,0,a)
+  oval(ink,chairX+.45*dx,-1.327,chairZ+.45*dz,.073,.068,.07)
+}
+add(new RoundedBoxGeometry(1.07,.24,.88,3,.118),orange,chairX,-.665,chairZ,0,-.42)
+add(new RoundedBoxGeometry(.12,.65,.08,1,.035),ink,-.73,-.43,1.595,0,-.42)
+add(new RoundedBoxGeometry(1.02,.81,.225,2,.112),orange,-.737,-.15,1.575,0,-.42)
+for (const dx of [-.24,.24]) oval(0xb63f12,-.787+dx*.91,-.1,1.686+dx*.41,.033,.033,.018,0,-.42)
+
+// Floating shelf, books with foil details, trailing ivy and framed print.
+box(wood,-.04,1.77,-.83,3.48,.1,.52,.04)
+for (const [i,color] of [orange,ivory,0x28564a,0xebaa67,ink,orange].entries()) {
+  const x=-.72+i*.143, h=[.61,.55,.74,.69,.66,.5][i]
+  box(color,x,1.82+h/2,-.8,.137,h,.36,.018)
+  for(const y of [.08,h-.075]) box(wood,x,1.82+y,-.616,.119,.019,.009)
+}
+box(ink,.978,2.245,-.89,.86,.85,.075,.03)
+box(ivory,.978,2.245,-.845,.79,.78,.03,.012)
+for(let i=0;i<6;i++) {
+  const a=i*Math.PI/3
+  oval(orange,.978+.16*Math.cos(a),2.245+.16*Math.sin(a),-.823,.145,.073,.015,a)
+}
+cylinder(ivory,-1.29,1.985,-.81,.25,.2,.33)
+for(let i=0;i<10;i++) {
+  const a=i*2.4
+  oval(i%2?0x42885d:0x78ae58,-1.29+.17*Math.cos(a),2.22+.08*Math.cos(a*3),-.81-.17*Math.sin(a),.095,.235,.06,-1.04,a)
+}
+for(let i=0;i<8;i++)
+  oval(i%2?0x42885d:0x78ae58,-1.49+.065*Math.cos(i*3),2.1-.115*i,-.541,.078,.14,.045,i%2?.6:-.6)
+
+// A curled-up ginger cat. Face the viewer and tuck the paws under the chin.
+const ginger=0xe08a43
+oval(ginger,1.185,-1.193,1.24,.47,.219,.314)
+oval(ginger,.884,-1.178,1.42,.243,.212,.218)
+for (const dx of [-1,1]) {
+  add(new T.ConeGeometry(.102,.215,12),ginger,.884+.147*dx,-.971,1.421,-dx*.235)
+  oval(ivory,.90+dx*.12,-1.337,1.585,.103,.058,.087)
+  oval(ink,.895+dx*.092,-1.184,1.621,.045,.011,.012,.1*dx)
+  oval(ivory,.9+dx*.042,-1.248,1.626,.057,.048,.026)
+}
+oval(ink,.9,-1.221,1.653,.026,.016,.014)
+for (let i=0;i<3;i++) oval(0xb63f12,1.17+i*.118,-1.025,1.29,.024,.05,.134)
+const tail = new T.CatmullRomCurve3([[1.53,-1.19,1.15],[1.64,-1.234,1.42],[1.46,-1.292,1.595],[1.19,-1.312,1.62]].map(v=>new T.Vector3(...v)))
+add(new T.TubeGeometry(tail,14,.075,10),ginger,0,0,0)
+oval(ivory,1.19,-1.312,1.62,.091,.074,.075)
+
 const scene = new T.Scene()
 for (const [color, list] of parts) {
-  const material = new T.MeshStandardMaterial({ color, roughness:.72 })
-  if ([mint,glow].includes(color)) material.emissive.setHex(color)
+  const material = new T.MeshStandardMaterial({ color, roughness: color===wood ? .53 : .78 })
+  if ([mint,glow].includes(color)) material.emissive.setHex(color).multiplyScalar(1.9)
   scene.add(new T.Mesh(mergeVertices(mergeGeometries(list)), material))
 }
 const data = await new GLTFExporter().parseAsync(scene, { binary:true })
