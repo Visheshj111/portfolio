@@ -99,6 +99,13 @@ def empty(name,pos,parent=None):
     obj.parent=parent
     return obj
 
+def rig_since(pivot):
+    # Attach newly modeled parts without moving their world-space geometry.
+    for obj in list(collection.objects)[collection.objects.find(pivot.name)+1:]:
+        if not obj.parent:
+            obj.location -= pivot.location
+            obj.parent = pivot
+
 def part(name,mat,pos,mesh,bevel=0,parent=None,smooth=True):
     obj=bpy.data.objects.new(name,mesh)
     collection.objects.link(obj)
@@ -254,7 +261,11 @@ def editor(x,y,z,w,h,count,colors,parent=None):
             xx+=span+.014
             length-=span+.014
 editor(-.29,.898,.299,1.15,.77,15,[mint,code,code])
-box('Cursor',mint,(-.746,.519,.3),(.056,.016,.005),0)
+cursor=empty('Caret',(-.746,.519,.3))
+box('Cursor',mint,(0,0,0),(.046,.016,.005),0,cursor)
+for i,(x,w) in enumerate([(0,.105),(.126,.17),(.317,.087)]):
+    token=empty('Token'+str(i),(-.765+x,.519,.3))
+    box('Input',mint if i!=1 else code,(w/2,0,0),(w,.017,.004),0,token)
 stand=turn(empty('Portrait display',(1.35,0,-.46)),-.25)
 slab('Monitor foot',iron,(1.35,.026,-.46),.56,.048,.45,.065,.012)
 box('Post',iron,(0,.38,0),(.104,.75,.093),.018,stand)
@@ -361,11 +372,14 @@ def leaf(root,length,width,angle,tilt,m,split=False):
     stroke('Midrib',sage if m==pine else green,[(0,-length*t,length*(.23*sin(t*pi)+.18*t)+.005) for t in [0,.25,.5,.75,.97]],.006 if split else .003,obj)
 
 pot(2.654,-1.37,-.16,.387,.775,ivory)
+plant=empty('MonsteraRoot',(2.654,-.62,-.16))
 for i,(x,y,z,angle) in enumerate([(2.62,1.62,-.37,1.12),(2.61,1.22,-.07,-.87),(2.82,.88,.078,1.04),(2.67,.81,.16,-.43),(2.77,.41,.07,1.29),(2.62,.33,.22,-.68),(2.66,.15,.13,.28)]):
     stroke('Petiole',green,[(2.64+.06*cos(i),-.62,-.18),(2.64+.09*sin(i),y*.55-.25,-.146),(x,y,z)],.019)
     leaf((x,y,z),.89 if i<4 else .69,.382 if i<4 else .291,angle,-.3+.2*sin(i*3.8),pine if i%3 else green,True)
+rig_since(plant)
 for x,y,z,r in [(-1.25,2.63,-.803,.38),(-2.454,.266,.466,.275)]:
     pot(x,y-r*.88,z,r,r*.88,honey if y>1 else cream)
+    vine=empty('ShelfVine' if y>1 else 'DeskVine',(x,y,z))
     for i in range(17):
         a=i*2.4
         leaf((x+r*.6*cos(a),y+.09*sin(i*4.1),z+r*.59*sin(a)),r*rng.uniform(.97,1.48),r*.42,rng.uniform(-1.4,1.4),a,[sage,green,pine][i%3])
@@ -377,6 +391,8 @@ for x,y,z,r in [(-1.25,2.63,-.803,.38),(-2.454,.266,.466,.275)]:
         for i in range(6):
             t=i/6
             leaf((start-.156*sqrt(t),y-h*t,endZ-.06+.09*t),r*.82,r*.32,(-1)**i*.61,.21*cos(i*4),sage if (i+j)%2 else green)
+
+    rig_since(vine)
 
 section('06 | Shelf keepsakes')
 box('Frame',wood,(1.365,2.535,-.821),(.667,.754,.081),.021)
@@ -406,12 +422,14 @@ for i in range(19):
 
 section('07 | Ginger cat')
 ginger=material('Tabby markings','b9662e',.89)
+chest=empty('CatChest',(1.19,-1.33,1.43))
 ball('Haunch',fur,(1.194,-1.119,1.431),(.465,.239,.334),n=28)
 ball('Shoulder',fur,(.896,-1.116,1.416),(.292,.196,.259),n=20)
 for i in range(4):
     x=1.02+.126*i
     d=sqrt(1-((x-1.194)/.465)**2)
     stroke('Stripe',ginger,[(x-.017,-1.119+.236*d,1.431),(x+.033,-1.119+.19*d,1.431+.191*d),(x,-1.119+.104*d,1.431+.297*d)],.016)
+rig_since(chest)
 for x in [.657,.875]: ball('Sock',cream,(x,-1.284,1.652),(.139,.067,.091))
 stroke('Tail',fur,[(1.52,-1.161,1.26),(1.655,-1.205,1.529),(1.483,-1.253,1.763),(1.054,-1.262,1.807)],.074)
 for i in range(3):

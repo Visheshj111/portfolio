@@ -49,6 +49,13 @@ p { color: #4d3023; font-size: clamp(15px, 1.25vw, 21px); line-height: 1.6; max-
 .primary:hover { background: #962d06; color: #fff6e7; }
 footer { bottom: 0; position: absolute; height: 11%; }
 .steps { color: #755945; }
+.motion-control { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 36px; height: 42px; margin-left: auto; margin-right: 2vw; font-size: 12px; }
+@media (max-width: 600px) {
+  .motion-control span { display: none; }
+  .motion-control { margin-right: 0; }
+  footer:has(.motion-control) .advance { font-size: 0; }
+  footer:has(.motion-control) .advance::after { content: "Scroll ↓"; font-size: 11px; }
+}
 .steps button { min-width: 42px; min-height: 42px; border-bottom: 2px solid #723f252c; }
 .steps [aria-current] { color: var(--accent); border-color: currentColor; }
 .directory { padding: max(90px, 15dvh) var(--edge); }

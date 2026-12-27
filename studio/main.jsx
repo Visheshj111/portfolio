@@ -19,7 +19,7 @@ class SceneBoundary extends React.Component {
   }
 }
 
-function Scene({ onStop, night, toggleNight, openPanel }) {
+function Scene({ onStop, night, toggleNight, openPanel, animate }) {
   const controls = useRef(null)
   const [awake, setAwake] = useState(false)
   const [ready, setReady] = useState(false)
@@ -27,7 +27,7 @@ function Scene({ onStop, night, toggleNight, openPanel }) {
     <SceneBoundary>
       <div className="stage" data-ready={ready}>
         <Suspense fallback={null}>
-          <World ready={ready} onStop={onStop} onReady={setReady} controls={controls} awake={awake} night={night} />
+          <World ready={ready} onStop={onStop} onReady={setReady} controls={controls} awake={awake} night={night} animate={animate} />
         </Suspense>
         <div className="hotspots" ref={controls} hidden={!ready} role="group" aria-label="Desk controls">
           <button className="spot shelf" aria-label="Skills" aria-haspopup="dialog"
@@ -139,7 +139,8 @@ function goTo(index) {
   window.scrollTo({ top: distance * index / (stops.length - 1), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
 }
 
-function Gallery({ openPanel }) {
+function Gallery({ openPanel, panel }) {
+  const [paused, setPaused] = useState(false)
   const [night, setNight] = useState(false)
   const [index, setIndex] = useState(0)
   const project = featured[index - 1]
@@ -147,7 +148,8 @@ function Gallery({ openPanel }) {
   return (
     <main style={{ height: `${stops.length * 100}dvh` }}>
       <div className="viewport" id="home" data-night={night}>
-        <Scene openPanel={openPanel} onStop={setIndex} night={night} toggleNight={() => setNight(!night)} />
+        <Scene openPanel={openPanel} onStop={setIndex} night={night} toggleNight={() => setNight(!night)}
+          animate={!index && !paused && !panel} />
         {project && <PreviewButton project={project} openPanel={openPanel} />}
         <div className="copy" aria-live="polite" aria-atomic="true">
           <div className="caption" key={index}>
@@ -163,6 +165,13 @@ function Gallery({ openPanel }) {
               </button>
             ))}
           </div>
+          {!index && <button className="motion-control" onClick={() => setPaused(!paused)}
+            aria-label={paused ? 'Resume desk animation' : 'Pause desk animation'}>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d={paused ? 'M4 2L14 8L4 14Z' : 'M3 2h3v12H3zM10 2h3v12h-3z'} />
+            </svg>
+            <span>{paused ? 'Resume' : 'Pause'}</span>
+          </button>}
           <button className="advance" onClick={() => goTo(closing ? 0 : index + 1)}>
             {closing ? 'Back to top ↑' : index === lastStop - 1 ? 'Contact ↓' : index ? 'Next project ↓' : 'Scroll to explore ↓'}
           </button>
@@ -226,7 +235,7 @@ function Portfolio() {
           </div>
           <Closing openPanel={setPanel} />
         </main>
-      ) : <Gallery openPanel={setPanel} />}
+      ) : <Gallery openPanel={setPanel} panel={panel} />}
       {panel && <StudioPanel panel={panel} onClose={() => setPanel(null)} />}
     </>
   )

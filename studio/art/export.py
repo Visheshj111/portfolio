@@ -6,6 +6,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 scene = bpy.context.scene
+pivots = {'CatHead','CatEyes','CatChest','MonsteraRoot','ShelfVine','DeskVine',
+          'Caret','Token0','Token1','Token2'}
 
 def bake_contacts(objects):
     """Bake nearby occlusion into vertex colors, keeping direct lights dynamic."""
@@ -45,7 +47,7 @@ def export():
     batches={}
     for obj in sources:
         parent=obj.parent
-        while parent and parent.name not in ('CatHead','CatEyes'):
+        while parent and parent.name not in pivots:
             parent=parent.parent
         mat=obj.data.materials[0]
         data=bpy.data.meshes.new_from_object(obj.evaluated_get(deps),depsgraph=deps)
@@ -65,7 +67,7 @@ def export():
     bpy.context.view_layer.update()
     bake_contacts([obj for obj in scene.objects if obj.type=='MESH'])
     for obj in scene.objects:
-        if obj.type=='MESH' or obj.name in ('CatHead','CatEyes'): obj.select_set(True)
+        if obj.type=='MESH' or obj.name in pivots: obj.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(ROOT/'atelier.raw.glb'),export_format='GLB',use_selection=True,
         export_vertex_color='ACTIVE', export_image_format='JPEG', export_jpeg_quality=82,
         export_animations=False,export_cameras=False,export_lights=False)

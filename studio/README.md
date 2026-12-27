@@ -22,7 +22,7 @@ References for the 3D viewport and spatial navigation
 
 ## Editing the Digital Atelier
 
-Open `art/Digital Atelier.blend` in Blender 4.5 LTS. Keep the CatHead and CatEyes pivots for the wake animation. After saving your changes, run these commands from `studio` with Blender on your PATH.
+Open `art/Digital Atelier.blend` in Blender 4.5 LTS. Keep the animation pivots listed in `art/export.py` for the cat, plants and terminal. After saving your changes, run these commands from `studio` with Blender on your PATH.
 
 ```sh
 blender -b "art/Digital Atelier.blend" --python-exit-code 1 --python art/export.py
@@ -40,6 +40,8 @@ On narrow screens (800 CSS pixels or less) and devices with a coarse primary poi
 The Blender export samples 32 rays per vertex to bake short-range ambient occlusion into vertex colors. Daylight, lamp light and shadows remain dynamic. The desk generator applies Meshopt compression. Rebuild the GLB after geometry changes and commit the generated file alongside the source.
 
 ## Desk controls
+
+The footer pause button freezes ambient motion while keeping the desk controls available. The opening scene requests animation frames about 17 times per second on desktop and 10 on compact devices. Ambient updates stop when a panel opens, a project or contact scene is active, or the tab is hidden.
 
 Select the lamp to switch between daylight and night for this gallery visit. The monitor moves to the first project. Select the cat to wake it or let it sleep. Each control accepts touch, mouse, Enter and Space. Only fine pointers move the camera, and only in the opening scene.
 

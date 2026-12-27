@@ -64,10 +64,12 @@ function CameraRig({ onStop, controls, card }) {
       const travel = (1 - Math.cos(phase)) / 2
       const t = playhead.progress - 0.83 * Math.sin(phase) / (segments * 2 * Math.PI)
       path.getPoint(t, camera.position)
-      camera.position.z += 2.25 * travel
-      camera.position.y += .85 * travel
+      const arc = Math.sin(phase * .5) * travel
+      camera.position.z += 1.9 * travel
+      camera.position.y += .57 * travel + .22 * arc
       focus.getPoint(t, aim)
-      aim.y -= .14 * travel
+      aim.y -= .08 * travel
+      aim.x += .34 * Math.sin(phase) * travel
       const weight = Math.max(0, 1 - playhead.progress * segments)
       camera.position.x += offset.x * weight
       camera.position.y += offset.y * weight
@@ -85,6 +87,7 @@ function CameraRig({ onStop, controls, card }) {
       }
       camera.setViewOffset(size.width, size.height, 0, size.height * (.073 * framing + (portrait ? 0 : .052 * Math.max(0, 1 - Math.abs(t * segments - 2)))), size.width, size.height)
       camera.lookAt(aim)
+      camera.rotateZ(.012 * arc)
       placeControls()
       onStop(Math.round(playhead.progress * segments))
       invalidate()
@@ -122,10 +125,61 @@ function CameraRig({ onStop, controls, card }) {
   return null
 }
 
-function Desk({ awake }) {
+function useDeskMotion(scene, animate, compact, invalidate) {
+  const elapsed = useRef(0)
+  useLayoutEffect(() => {
+    if (!animate) return
+    const [chest, plant, shelf, desk, caret, ...words] =
+      ['CatChest', 'MonsteraRoot', 'ShelfVine', 'DeskVine', 'Caret', 'Token0', 'Token1', 'Token2']
+        .map(name => scene.getObjectByName(name))
+    let timer, previous
+    function tick() {
+      const now = performance.now()
+      elapsed.current += Math.min(now - previous, 150) / 1000
+      previous = now
+      const t = elapsed.current
+      chest.scale.y = 1 + .033 * (1 - Math.cos(t * 1.95))
+      const breeze = .7 * Math.sin(.91 * t) + .3 * Math.sin(1.71 * t)
+      plant.rotation.z = .021 * breeze
+      plant.rotation.x = .011 * Math.sin(t * .87)
+      shelf.rotation.z = .037 * Math.sin(.94 * t - .6)
+      desk.rotation.z = .026 * Math.sin(.87 * t - 1.1)
+
+      // Type in bursts, hold the finished line, then erase it.
+      const phase = t % 8
+      const typed = Math.min(19, Math.max(0, Math.floor(Math.min((phase - 1) * 6, (7.5 - phase) * 17))))
+      const widths = [5, 8, 4]
+      let start = 0
+      words.forEach((word, i) => {
+        word.visible = typed > start
+        word.scale.x = Math.min(1, Math.max(.001, (typed - start) / widths[i]))
+        start += widths[i] + 1
+      })
+      caret.position.x = -.734 + typed * .02125
+      caret.visible = (typed > 0 && typed < 19) || phase % 1 < .62
+      invalidate()
+      timer = setTimeout(tick, compact ? 100 : 60)
+    }
+    function sync() {
+      clearTimeout(timer)
+      if (document.hidden) return
+      previous = performance.now()
+      tick()
+    }
+    sync()
+    document.addEventListener('visibilitychange', sync)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', sync)
+    }
+  }, [animate, compact, invalidate, scene])
+}
+
+function Desk({ awake, animate, compact }) {
   const initialized = useRef(false)
   const invalidate = useThree(state => state.invalidate)
   const { scene } = useLoader(GLTFLoader, '/desk.glb', loader => loader.setMeshoptDecoder(MeshoptDecoder))
+  useDeskMotion(scene, animate, compact, invalidate)
   useLayoutEffect(() => {
     scene.traverse(object => {
       if (object.isMesh) object.castShadow = object.receiveShadow = true
@@ -194,7 +248,7 @@ function Display({ stop, ready }) {
   )
 }
 
-export default function World({ onStop, onReady, ready, controls, night, awake }) {
+export default function World({ onStop, onReady, ready, controls, night, awake, animate }) {
   const card = useRef(null)
   const [query] = useState(() => matchMedia('(max-width: 800px), (pointer: coarse)'))
   const [compact, setCompact] = useState(query.matches)
@@ -216,7 +270,7 @@ export default function World({ onStop, onReady, ready, controls, night, awake }
           shadow-camera-top={4} shadow-camera-bottom={-4} />
         <directionalLight position={[-3, 3, -4]} color={night ? "#869cff" : "#ffe2b0"} intensity={night ? 2.9 : 1.4} />
         <Suspense fallback={null}>
-          <Desk awake={awake} />
+          <Desk awake={awake} animate={animate} compact={compact} />
           <StudioEffects compact={compact} night={night} onReady={onReady} />
         </Suspense>
         <Letter position={stops.at(-1).target} card={card} night={night} />
