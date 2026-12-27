@@ -33,6 +33,7 @@ function CameraRig({ onStop, controls }) {
       new Vector3(.978, 2.245, -.82),
       new Vector3(-1.01, 1.38, 0),
       new Vector3(0, .72, .25),
+      new Vector3(-.03, .055, .49),
       new Vector3(1.16, -1.17, 1.45),
     ]
     const point = new Vector3()

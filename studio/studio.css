@@ -287,3 +287,53 @@ html:has(.studio-panel[open]) { overflow: hidden; }
 body:has([data-night="true"]) .studio-panel { background: #25243a; color: #fff1dc; }
 body:has([data-night="true"]) .studio-panel .primary { color: #361e12; }
 body:has([data-night="true"]) .books summary span { border-color: #25243a; }
+
+.keyboard { width: max(44px, var(--unit) * 1.25); height: max(36px, var(--unit) * .38); }
+.keyboard::before { right: 0; top: 48%; }
+.tight .keyboard { margin-top: 14px; margin-left: -8px; }
+.tight .keyboard::before { top: 4px; right: 7px; }
+.directory-info { flex-wrap: wrap; }
+.terminal {
+  background: #182725;
+  color: #fff0d9;
+  padding: 16px;
+  border-radius: 14px;
+  font: 14px/1.6 ui-monospace, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+.terminal-log { height: clamp(110px, 32dvh, 260px); overflow: auto; scrollbar-color: #647771 transparent; }
+.terminal-line + .terminal-line { margin-top: 16px; }
+.terminal a { color: #ffb786; text-decoration: underline; text-underline-offset: 3px; }
+.terminal a:hover { color: white; }
+.prompt { color: #92ebbf; }
+.terminal form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid #ffffff38;
+  padding-block: 8px;
+  margin-top: 12px;
+}
+.terminal input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 6px 0;
+  font: inherit;
+  font-size: 16px;
+  background: transparent;
+  color: white;
+  caret-color: #92ebbf;
+}
+.terminal input:focus { outline: none; }
+.terminal form:focus-within { border-color: #92ebbf; }
+.terminal form button { width: 42px; height: 40px; border-radius: 8px; background: #92ebbf; color: #182725; font-size: 21px; }
+.command-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.command-list button { border: 1px solid #78958b; border-radius: 7px; padding: 8px 6px; font-size: 12px; }
+.terminal button:hover { color: #182725; background: #ffb786; }
+@media (max-width: 480px) {
+  .directory-info { gap: 6px; }
+  .directory-info button { font-size: 13px; padding: 10px 12px; }
+  .terminal { padding: 12px; }
+  .command-list button { padding: 8px 6px; }
+}

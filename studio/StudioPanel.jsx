@@ -1,5 +1,12 @@
 import React, { useLayoutEffect, useRef } from 'react'
 import { profile, projects } from '../lib/portfolio.ts'
+import Terminal from './Terminal.jsx'
+
+const panels = {
+  skills: { title: 'Skills', Content: Skills },
+  about: { title: 'About me', Content: About },
+  terminal: { title: 'Terminal', Content: Terminal },
+}
 
 const examples = {
   queueshield: 'I used Redis Lua scripts to check and update a shared request budget in one operation, even when several API servers receive requests at once.',
@@ -56,17 +63,20 @@ export default function StudioPanel({ panel, onClose }) {
   const dialog = useRef(null)
   useLayoutEffect(() => {
     dialog.current.showModal()
-  }, [])
-  const skills = panel === 'skills'
+    if (panel === 'terminal' && matchMedia('(pointer: fine)').matches) {
+      dialog.current.querySelector('input').focus()
+    }
+  }, [panel])
+  const { title, Content } = panels[panel]
   return (
     <dialog className="studio-panel" ref={dialog} aria-labelledby="panel-title" onClose={onClose}
       onClick={event => { if (event.target === dialog.current) dialog.current.close() }}>
       <div className="panel-body">
         <div className="panel-heading">
-          <h2 id="panel-title">{skills ? 'Skills' : 'About me'}<b>.</b></h2>
+          <h2 id="panel-title">{title}<b>.</b></h2>
           <button aria-label="Close panel" onClick={() => dialog.current.close()}>×</button>
         </div>
-        {skills ? <Skills /> : <About />}
+        <Content />
       </div>
     </dialog>
   )

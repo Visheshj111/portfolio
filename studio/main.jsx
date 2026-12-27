@@ -37,6 +37,8 @@ function Scene({ onStop, night, toggleNight, openPanel }) {
             data-hint={night ? 'Daylight' : 'Night mode'} onClick={toggleNight} />
           <button className="spot monitor" aria-label="Explore projects on the monitor"
             data-hint="Projects" onClick={() => goTo(1)} />
+          <button className="spot keyboard" aria-label="Terminal" aria-haspopup="dialog"
+            data-hint="Terminal" onClick={() => openPanel('terminal')} />
           <button className="spot cat" aria-label={awake ? 'Let the cat sleep' : 'Wake the cat'}
             data-hint={awake ? 'Let me sleep' : 'Wake me up'} onClick={() => setAwake(!awake)} />
         </div>
@@ -168,6 +170,7 @@ function Portfolio() {
         <main className="directory">
           <Intro plain />
           <div className="directory-info">
+            <button aria-haspopup="dialog" onClick={() => setPanel('terminal')}>Terminal</button>
             <button aria-haspopup="dialog" onClick={() => setPanel('skills')}>Skills</button>
             <button aria-haspopup="dialog" onClick={() => setPanel('about')}>About me</button>
           </div>
