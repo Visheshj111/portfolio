@@ -124,6 +124,17 @@ img, video, svg { max-width: 100%; }
 .project-card-queueshield .project-content { order: 1; padding: 36px; }
 .project-card-claude { grid-column: span 7; }
 .project-card-eld { grid-column: span 5; }
+.project-card-candle, .project-card-uptime { grid-column: span 6; }
+@media (max-width: 700px) {
+  .project-card-candle, .project-card-uptime { grid-column: span 12; }
+}
+.visual-candle, .visual-uptime { display: grid; place-items: center; }
+.visual-candle { background: radial-gradient(ellipse, #78452a, #211714 72%); }
+.visual-candle img { width: 72%; height: 225px; object-fit: contain; }
+.visual-uptime { background: #1b2517; align-content: center; gap: 24px; }
+.visual-uptime > div { display: flex; gap: 6px; width: 84%; }
+.visual-uptime > div span { flex: 1; text-align: center; padding: 35px 0; border-radius: 6px; background: #c5e6a0; color: #141812; font: 11px monospace; }
+.visual-uptime [data-result="Fail"] { background: #f79976; }
 .project-card-olivier { grid-column: span 12; display: grid; grid-template-columns: 7fr 5fr; }
 .project-card-olivier .project-visual { height: 100%; min-height: 330px; border-right: 1px solid var(--line); }
 .project-content { padding: 28px; display: flex; flex-direction: column; min-width: 0; }
