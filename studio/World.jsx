@@ -27,6 +27,8 @@ function CameraRig({ onStop, controls }) {
     const aim = new Vector3()
     const playhead = { progress: 0 }
     const offset = { x: 0, y: 0 }
+    const portrait = matchMedia('(max-aspect-ratio: 1/1)').matches
+    const baseZoom = Math.min(1, size.width / size.height / 1.22)
     const fine = matchMedia('(hover: hover) and (pointer: fine)')
     const targets = [
       new Vector3(-.36, 2.12, -.62),
@@ -56,14 +58,21 @@ function CameraRig({ onStop, controls }) {
     function renderPose() {
       const segments = stops.length - 1
       const phase = playhead.progress * segments * 2 * Math.PI
-      // Slow down near each display without snapping or trapping scroll.
-      const t = playhead.progress - 0.65 * Math.sin(phase) / (segments * 2 * Math.PI)
+      // Glide out of each stop, lift over the gap, then settle square to the next screen.
+      const travel = (1 - Math.cos(phase)) / 2
+      const t = playhead.progress - 0.83 * Math.sin(phase) / (segments * 2 * Math.PI)
       path.getPoint(t, camera.position)
-      camera.position.z += (1 - Math.cos(phase)) * 0.95
+      camera.position.z += 2.25 * travel
+      camera.position.y += .85 * travel
       focus.getPoint(t, aim)
+      aim.y -= .14 * travel
       const weight = Math.max(0, 1 - playhead.progress * segments)
       camera.position.x += offset.x * weight
       camera.position.y += offset.y * weight
+      // Leave room under the display for the preview button without resizing the canvas.
+      const framing = portrait ? Math.min(t * segments, 1) : 0
+      camera.zoom = baseZoom * (1 - .15 * framing)
+      camera.setViewOffset(size.width, size.height, 0, size.height * .073 * framing, size.width, size.height)
       camera.lookAt(aim)
       placeControls()
       onStop(Math.round(playhead.progress * segments))
@@ -82,14 +91,11 @@ function CameraRig({ onStop, controls }) {
     window.addEventListener('pointermove', follow)
     document.documentElement.addEventListener('pointerleave', center)
 
-    // Keep a minimum horizontal field of view on narrow screens.
-    camera.zoom = Math.min(1, size.width / size.height / 1.22)
-    camera.updateProjectionMatrix()
     const tween = gsap.to(playhead, {
       progress: 1,
       ease: 'none',
       onUpdate: renderPose,
-      scrollTrigger: { start: 0, end: 'max', scrub: 0.35 },
+      scrollTrigger: { start: 0, end: 'max', scrub: 0.48 },
     })
     renderPose()
     return () => {
@@ -129,10 +135,30 @@ function Desk({ awake }) {
   return <primitive object={scene} />
 }
 
-function Display({ stop, compact }) {
+function Display({ stop, compact, ready }) {
   const [width, height, depth] = stop.size
-  const [screen] = useState(() => screenTexture(stop.id, width / height, compact))
-  useLayoutEffect(() => () => screen.dispose(), [screen])
+  const material = useRef(null)
+  const invalidate = useThree(state => state.invalidate)
+  useLayoutEffect(() => {
+    if (!ready) return
+    const surface = material.current
+    let disposed = false
+    screenTexture(stop.id, compact).then(texture => {
+      if (disposed) return texture.dispose()
+      surface.map = texture
+      surface.color.set('white')
+      surface.needsUpdate = true
+      invalidate()
+    }).catch(() => {
+      // A missing preview should not block the desk or project links.
+      if (!disposed) console.warn('Could not load preview for', stop.id)
+    })
+    return () => {
+      disposed = true
+      surface.map?.dispose()
+      surface.map = null
+    }
+  }, [stop.id, compact, ready, invalidate])
   return (
     <group position={stop.target}>
       <mesh>
@@ -145,7 +171,7 @@ function Display({ stop, compact }) {
       </mesh>
       <mesh position={[0, 0, depth / 2 + .034]}>
         <planeGeometry args={[width - .2, height - .2]} />
-        <meshBasicMaterial map={screen} toneMapped={false} />
+        <meshBasicMaterial ref={material} color="#251d1a" toneMapped={false} />
       </mesh>
       <mesh position={[0, -height / 2 - .17, 0]}>
         <roundedBoxGeometry args={[.44, .4, .23, 1, .04]} />
@@ -159,7 +185,7 @@ function Display({ stop, compact }) {
   )
 }
 
-export default function World({ onStop, onReady, controls, night, awake }) {
+export default function World({ onStop, onReady, ready, controls, night, awake }) {
   const [query] = useState(() => matchMedia('(max-width: 800px), (pointer: coarse)'))
   const [compact, setCompact] = useState(query.matches)
   useLayoutEffect(() => {
@@ -168,7 +194,7 @@ export default function World({ onStop, onReady, controls, night, awake }) {
     return () => query.removeEventListener('change', update)
   }, [query])
   return (
-      <Canvas shadows dpr={[1, compact ? 1.25 : 1.5]} flat frameloop="demand" camera={{ fov: 45 }}>
+      <Canvas shadows="percentage" dpr={[1, compact ? 1.25 : 1.5]} flat frameloop="demand" camera={{ fov: 45 }}>
         <CameraRig onStop={onStop} controls={controls} />
         <fog attach="fog" args={[night ? '#24233d' : '#ffddb0', 8.35, 12]} />
         <hemisphereLight args={night ? ['#7383f8', '#dc9968', .72] : ['#ffefdb', '#ffc89a', 1.14]} />
@@ -182,7 +208,7 @@ export default function World({ onStop, onReady, controls, night, awake }) {
           <Desk awake={awake} />
           <StudioEffects compact={compact} onReady={onReady} />
         </Suspense>
-        {stops.slice(1).map(stop => <Display compact={compact} key={stop.id + compact} stop={stop} />)}
+        {stops.slice(1).map(stop => <Display ready={ready} compact={compact} key={stop.id + compact} stop={stop} />)}
       </Canvas>
   )
 }

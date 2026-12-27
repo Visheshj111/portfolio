@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useRef } from 'react'
 import { profile, projects } from '../lib/portfolio.ts'
 import Terminal from './Terminal.jsx'
+import { previews, previewUrl } from './stops.js'
 
 const panels = {
   skills: { title: 'Skills', Content: Skills },
@@ -67,16 +68,24 @@ export default function StudioPanel({ panel, onClose }) {
       dialog.current.querySelector('input').focus()
     }
   }, [panel])
-  const { title, Content } = panels[panel]
+  const project = projects.find(item => item.id === panel)
+  const { title, Content } = project ? { title: project.name } : panels[panel]
   return (
-    <dialog className="studio-panel" ref={dialog} aria-labelledby="panel-title" onClose={onClose}
+    <dialog className={project ? 'studio-panel preview-panel' : 'studio-panel'} ref={dialog} aria-labelledby="panel-title" onClose={onClose}
       onClick={event => { if (event.target === dialog.current) dialog.current.close() }}>
       <div className="panel-body">
         <div className="panel-heading">
           <h2 id="panel-title">{title}<b>.</b></h2>
           <button aria-label="Close panel" onClick={() => dialog.current.close()}>×</button>
         </div>
-        <Content />
+        {project ? (
+          <figure>
+            <a href={previewUrl(panel)} target="_blank" rel="noreferrer" aria-label="Open full-size screenshot">
+              <img src={previewUrl(panel)} alt={previews[panel]} />
+            </a>
+            <figcaption>{previews[panel]} <a href={project.repository} target="_blank" rel="noreferrer">View code ↗</a></figcaption>
+          </figure>
+        ) : <Content />}
       </div>
     </dialog>
   )

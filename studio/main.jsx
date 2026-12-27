@@ -4,7 +4,7 @@ import { profile, projects } from '../lib/portfolio.ts'
 import resume from '../public/resume.pdf?url'
 import '@fontsource-variable/fraunces/index.css'
 import '@fontsource-variable/manrope/index.css'
-import { stops } from './stops.js'
+import { stops, previews, previewUrl } from './stops.js'
 import StudioPanel from './StudioPanel.jsx'
 import './studio.css'
 
@@ -26,7 +26,7 @@ function Scene({ onStop, night, toggleNight, openPanel }) {
     <SceneBoundary>
       <div className="stage" data-ready={ready}>
         <Suspense fallback={null}>
-          <World onStop={onStop} onReady={setReady} controls={controls} awake={awake} night={night} />
+          <World ready={ready} onStop={onStop} onReady={setReady} controls={controls} awake={awake} night={night} />
         </Suspense>
         <div className="hotspots" ref={controls} hidden={!ready} role="group" aria-label="Desk controls">
           <button className="spot shelf" aria-label="Skills" aria-haspopup="dialog"
@@ -66,6 +66,16 @@ function Header({ plain, staticOnly }) {
       {staticOnly ? <a className="toggle" href={`mailto:${profile.email}`}>Contact</a> :
       <a className="toggle" href={plain ? '#home' : '#projects'}>{plain ? 'View 3D' : 'Skip 3D'}</a>}
     </header>
+  )
+}
+
+function PreviewButton({ project, openPanel, thumbnail }) {
+  return (
+    <button className={thumbnail ? 'thumbnail' : 'enlarge'} aria-haspopup="dialog"
+      aria-label={`Enlarge ${project.name} preview`} onClick={() => openPanel(project.id)}>
+      {thumbnail && <img src={previewUrl(project.id)} alt={previews[project.id]} loading="lazy" />}
+      <span>Enlarge preview ⤢</span>
+    </button>
   )
 }
 
@@ -110,6 +120,7 @@ function Gallery({ openPanel }) {
     <main style={{ height: `${stops.length * 100}dvh` }}>
       <div className="viewport" id="home" data-night={night}>
         <Scene openPanel={openPanel} onStop={setIndex} night={night} toggleNight={() => setNight(!night)} />
+        {project && <PreviewButton project={project} openPanel={openPanel} />}
         <div className="copy" aria-live="polite" aria-atomic="true">
           <div className="caption" key={index}>
             {project ? <ProjectCopy project={project} /> : <Intro />}
@@ -175,7 +186,10 @@ function Portfolio() {
             <button aria-haspopup="dialog" onClick={() => setPanel('about')}>About me</button>
           </div>
           <div className="grid" id="work">
-            {featured.map(project => <article key={project.id}><ProjectCopy project={project} /></article>)}
+            {featured.map(project => <article key={project.id}>
+              <PreviewButton project={project} openPanel={setPanel} thumbnail />
+              <ProjectCopy project={project} />
+            </article>)}
           </div>
         </main>
       ) : <Gallery openPanel={setPanel} />}

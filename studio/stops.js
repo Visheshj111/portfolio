@@ -1,7 +1,16 @@
 export const stops = [
   { id: 'intro', target: [0, .37, .4], eye: [2.52, 2.25, 7.45] },
-  { id: 'queueshield', target: [7, 0, -2], eye: [5.6, 0.7, 3], size: [3.6, 2, 0.42] },
-  { id: 'claude', target: [14, 0.3, -3], eye: [15.6, 0, 2.8], size: [1.8, 2.9, 0.4] },
-  { id: 'eld', target: [21, 0, -1], eye: [19.4, 1.3, 4.5], size: [4, 1.9, 0.45] },
-  { id: 'olivier', target: [28, 0, 0], eye: [28, 0, 5], size: [3, 2.2, 0.5] },
+  { id: 'queueshield', target: [7, -.12, -2], eye: [6.47, .28, 3.4], size: [3.48, 2.66, .42] },
+  { id: 'claude', target: [14, .19, -3], eye: [14.51, .42, 2.72], size: [2.09, 2.95, .4] },
+  { id: 'eld', target: [21, -.15, -1], eye: [20.49, .3, 4.25], size: [4, 2.21, .45] },
+  { id: 'olivier', target: [28, -.13, 0], eye: [28.32, .23, 5.3], size: [3.56, 2.44, .5] },
 ]
+
+export const previews = {
+  queueshield: 'Gateway routes and request budgets',
+  claude: 'Claude Usage dashboard',
+  eld: 'Driver’s daily log · Sample trip',
+  olivier: 'Olivier dashboard · Sample leads',
+}
+
+export const previewUrl = id => `/previews/${id}.webp`

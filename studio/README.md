@@ -2,14 +2,14 @@
 
 Run `npm ci` and `npm run dev` here. This standalone Vite prototype leaves the Next.js homepage in place.
 
-The camera moves through a sunlit studio. HTML captions follow the camera playhead. The screens are workflow illustrations.
+The camera moves through a sunlit studio. HTML captions follow the camera playhead. The screens show project screenshots. Enlarge preview opens a larger view, and selecting that image opens the full-size WebP.
 
 | Scroll | View | Caption |
 | --- | --- | --- |
 | 0% | Wide opening on the desk | Vishesh Jangid · Full-stack developer |
 | 25% | Glide right and inward to a wide screen | API Rate Limiting Gateway |
 | 50% | Cross right to a portrait panel | Claude Usage |
-| 75% | Arc outward toward a map display | ELD Trip Planner |
+| 75% | Arc outward toward the daily log | ELD Trip Planner |
 | 100% | Settle at eye level on the final display | Olivier |
 
 The header links to the project directory, GitHub and résumé. Skip 3D switches to the same directory.
@@ -36,3 +36,9 @@ Select the lamp to switch between daylight and night for this gallery visit. The
 The books open Skills, with an expandable example and repository link for each project. The framed flower opens About Me. Both panels are also available in the plain directory. Close with Escape, the close button or the backdrop.
 
 The keyboard opens a portfolio terminal. Type or tap `help`, `about`, `projects`, `skills`, `resume`, `contact` or `clear`. Up and Down recall commands. History stays in memory until the panel closes. Commands only display portfolio content and links.
+
+## Project previews
+
+The gateway preview uses the gateway repository’s docs/gateway.png, and Claude Usage uses public/work/claude-usage.png from the portfolio. ELD Trip Planner shows its local frontend rendering a sample daily log with a fixture response. Olivier shows its React dashboard with synthetic leads in isolated browser storage. These are static captures, not live sessions.
+
+Keep the WebPs under public/previews named after the project IDs. The gallery starts decoding them after the first desk frame. The directory uses lazy-loaded images.
