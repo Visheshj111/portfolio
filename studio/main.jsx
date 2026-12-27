@@ -11,6 +11,7 @@ import resume from '../public/resume.pdf?url'
 import '@fontsource-variable/fraunces/index.css'
 import '@fontsource-variable/manrope/index.css'
 import { screenTexture } from './screens.js'
+import StudioEffects from './StudioEffects.jsx'
 import './studio.css'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -98,17 +99,42 @@ function Display({ stop }) {
   )
 }
 
+class SceneBoundary extends React.Component {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  render() {
+    return this.state.failed ? <a className="loader" href="#projects">3D unavailable · View projects →</a> : this.props.children
+  }
+}
+
 function Scene({ onStop }) {
+  const [ready, setReady] = useState(false)
   return (
-      <Canvas shadows frameloop="demand" camera={{ fov: 45 }}>
+    <SceneBoundary>
+      <div className="stage" aria-hidden="true" data-ready={ready}>
+        <World onStop={onStop} onReady={setReady} />
+      </div>
+      {!ready && <div className="loader" role="status"><span className="mark">vj<b>.</b></span>Loading studio</div>}
+    </SceneBoundary>
+  )
+}
+
+function World({ onStop, onReady }) {
+  return (
+      <Canvas shadows flat frameloop="demand" camera={{ fov: 45 }}>
         <CameraRig onStop={onStop} />
-        <ambientLight intensity={0.65} />
-        <directionalLight position={[-4, 6, 4]} color="#ffdfb5" intensity={3.5}
+        <fog attach="fog" args={['#39282a', 6.7, 12]} />
+        <hemisphereLight args={['#ffefdb', '#9a8eb0', 0.76]} />
+        <pointLight position={[-0.87, 1.08, 0.32]} color="#ff9c42" intensity={0.78} distance={2.4} />
+        <directionalLight position={[-4, 6, 4]} color="#ffdfb5" intensity={2.65}
           castShadow shadow-mapSize={[1024, 1024]} shadow-normalBias={0.012}
           shadow-camera-left={-2.5} shadow-camera-right={2.5}
           shadow-camera-top={2.5} shadow-camera-bottom={-2.5} />
-        <directionalLight position={[3, 3, -4]} color="#82b6ff" intensity={3} />
-        <Suspense fallback={null}><Desk /></Suspense>
+        <directionalLight position={[3, 3, -4]} color="#82b6ff" intensity={2.55} />
+        <Suspense fallback={null}>
+          <Desk />
+          <StudioEffects onReady={onReady} />
+        </Suspense>
         {stops.slice(1).map(stop => <Display key={stop.id} stop={stop} />)}
       </Canvas>
   )
@@ -171,8 +197,8 @@ function Gallery() {
   const project = featured[index - 1]
   return (
     <main style={{ height: `${stops.length * 100}dvh` }}>
-      <div className="viewport">
-        <div className="stage" aria-hidden="true"><Scene onStop={setIndex} /></div>
+      <div className="viewport" id="home">
+        <Scene onStop={setIndex} />
         <div className="copy" aria-live="polite" aria-atomic="true">
           <div className="caption" key={index}>
             {project ? <ProjectCopy project={project} /> : <Intro />}
@@ -200,6 +226,7 @@ function Portfolio() {
   const [plain, setPlain] = useState(location.hash === '#projects')
   useLayoutEffect(() => {
     function changeView() {
+      ScrollTrigger.clearScrollMemory()
       setPlain(location.hash === '#projects')
       window.scrollTo(0, 0)
     }
