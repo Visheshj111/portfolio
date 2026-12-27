@@ -28,3 +28,7 @@ The project directory loads without Three.js when reduced motion is enabled, Web
 On narrow screens (800 CSS pixels or less) and devices with a coarse primary pointer, the studio skips bloom, caps pixel ratio at 1.25, uses 512 px shadows and scales display textures to 60% per axis. Other screens use a 1.5 cap and 1024 px shadows. Both modes render on demand.
 
 The desk generator applies Meshopt compression. Rebuild the GLB after geometry changes and commit the generated file alongside the source.
+
+## Desk controls
+
+Select the lamp to switch between daylight and night for this gallery visit. The monitor moves to the first project. Select the cat to wake it or let it sleep. Each control accepts touch, mouse, Enter and Space. Only fine pointers move the camera, and only in the opening scene.

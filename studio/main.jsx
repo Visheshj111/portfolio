@@ -1,4 +1,4 @@
-import React, { Suspense, useLayoutEffect, useState } from 'react'
+import React, { Suspense, useLayoutEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { profile, projects } from '../lib/portfolio.ts'
 import resume from '../public/resume.pdf?url'
@@ -17,14 +17,24 @@ class SceneBoundary extends React.Component {
   }
 }
 
-function Scene({ onStop }) {
+function Scene({ onStop, night, toggleNight }) {
+  const controls = useRef(null)
+  const [awake, setAwake] = useState(false)
   const [ready, setReady] = useState(false)
   return (
     <SceneBoundary>
-      <div className="stage" aria-hidden="true" data-ready={ready}>
+      <div className="stage" data-ready={ready}>
         <Suspense fallback={null}>
-          <World onStop={onStop} onReady={setReady} />
+          <World onStop={onStop} onReady={setReady} controls={controls} awake={awake} night={night} />
         </Suspense>
+        <div className="hotspots" ref={controls} hidden={!ready} role="group" aria-label="Desk controls">
+          <button className="spot lamp" aria-label="Night mode" aria-pressed={night}
+            data-hint={night ? 'Daylight' : 'Night mode'} onClick={toggleNight} />
+          <button className="spot monitor" aria-label="Explore projects on the monitor"
+            data-hint="Projects" onClick={() => goTo(1)} />
+          <button className="spot cat" aria-label={awake ? 'Let the cat sleep' : 'Wake the cat'}
+            data-hint={awake ? 'Let me sleep' : 'Wake me up'} onClick={() => setAwake(!awake)} />
+        </div>
       </div>
       {!ready && <div className="loader" role="status"><span className="mark">vj<b>.</b></span>Loading studio</div>}
     </SceneBoundary>
@@ -86,12 +96,13 @@ function goTo(index) {
 }
 
 function Gallery() {
+  const [night, setNight] = useState(false)
   const [index, setIndex] = useState(0)
   const project = featured[index - 1]
   return (
     <main style={{ height: `${stops.length * 100}dvh` }}>
-      <div className="viewport" id="home">
-        <Scene onStop={setIndex} />
+      <div className="viewport" id="home" data-night={night}>
+        <Scene onStop={setIndex} night={night} toggleNight={() => setNight(!night)} />
         <div className="copy" aria-live="polite" aria-atomic="true">
           <div className="caption" key={index}>
             {project ? <ProjectCopy project={project} /> : <Intro />}

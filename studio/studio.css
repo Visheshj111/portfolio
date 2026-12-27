@@ -135,3 +135,69 @@ header.solid { background: #ffebce; }
   .loader::after { animation: none; }
   .stage[data-ready="true"] { transition: none; }
 }
+
+/* Match the controls to the camera projection, keeping a usable touch target. */
+.hotspots { position: absolute; inset: 0; }
+.hotspots[inert] { visibility: hidden; }
+.spot {
+  position: absolute;
+  pointer-events: auto;
+  translate: -50% -50%;
+  width: max(44px, var(--unit));
+  height: max(44px, var(--unit) * .78);
+  border-radius: 22%;
+  touch-action: manipulation;
+}
+.monitor { width: max(48px, var(--unit) * 1.42); height: max(44px, var(--unit) * 1.1); }
+.lamp { width: max(44px, var(--unit) * .72); }
+.spot::before {
+  content: '+';
+  display: grid;
+  place-content: center;
+  position: absolute;
+  right: -6px;
+  top: -6px;
+  width: clamp(18px, 1.9vw, 28px);
+  aspect-ratio: 1;
+  font: 600 16px/1 'Manrope Variable', sans-serif;
+  border: 1px solid #fff2dc;
+  background: #c4400a;
+  color: white;
+  border-radius: 50%;
+  box-shadow: 0 2px 8px #62251242;
+}
+.spot:not(:focus-visible)::after { visibility: hidden; }
+@media (hover: hover) {
+  .spot:hover::after { visibility: visible; }
+}
+.spot::after {
+  content: attr(data-hint);
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  background: #391c10;
+  color: #fff6e7;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 20px;
+}
+.spot:is(:focus-visible, :hover)::before { background: #391c10; }
+body:has([data-night="true"]) { --accent: #ff995e; color: #fff1dc; }
+.viewport[data-night="true"] {
+  background: radial-gradient(ellipse 42% 60% at 71% 45%, #4b3233, transparent), #141424;
+}
+[data-night="true"]::before { opacity: .12; }
+[data-night="true"] p { color: #f6e4d5; }
+[data-night="true"] :is(.steps, .stack) { color: #d4c6bd; }
+[data-night="true"] .steps button:not([aria-current]) { border-color: #fff1dc33; }
+[data-night="true"] .primary { color: #361e12; }
+[data-night="true"] .primary:hover { background: #ffbb91; }
+:root:has([data-night="true"]) .toggle { border-color: #fff1dc77; }
+@media (max-aspect-ratio: 1/1) {
+  .viewport[data-night="true"] {
+    background: radial-gradient(ellipse 65% 32% at 49% 26%, #4b3233, transparent), #141424;
+  }
+}

@@ -16,7 +16,7 @@ globalThis.FileReader = class {
   }
 }
 
-const parts = new Map()
+let parts = new Map()
 const ivory = 0xffe4ba, orange = 0xe95420, ink = 0x36251f, wood = 0xd58c52
 const mint = 0x70ffcc, glow = 0xffbf64
 function add(shape, color, x, y, z, rz = 0, ry = 0) {
@@ -120,25 +120,46 @@ for(let i=0;i<8;i++)
 // A curled-up ginger cat. Face the viewer and tuck the paws under the chin.
 const ginger=0xe08a43
 oval(ginger,1.185,-1.193,1.24,.47,.219,.314)
+for(const dx of [-1,1]) oval(ivory,.90+dx*.12,-1.337,1.585,.103,.058,.087)
+const furniture = parts
+const head = parts = new Map()
 oval(ginger,.884,-1.178,1.42,.243,.212,.218)
 for (const dx of [-1,1]) {
   add(new T.ConeGeometry(.102,.215,12),ginger,.884+.147*dx,-.971,1.421,-dx*.235)
-  oval(ivory,.90+dx*.12,-1.337,1.585,.103,.058,.087)
-  oval(ink,.895+dx*.092,-1.184,1.621,.045,.011,.012,.1*dx)
   oval(ivory,.9+dx*.042,-1.248,1.626,.057,.048,.026)
 }
 oval(ink,.9,-1.221,1.653,.026,.016,.014)
+const eyes = parts = new Map()
+for(const dx of [-1,1]) oval(ink,.895+dx*.092,-1.184,1.621,.029,.042,.019)
+parts = furniture
 for (let i=0;i<3;i++) oval(0xb63f12,1.17+i*.118,-1.025,1.29,.024,.05,.134)
 const tail = new T.CatmullRomCurve3([[1.53,-1.19,1.15],[1.64,-1.234,1.42],[1.46,-1.292,1.595],[1.19,-1.312,1.62]].map(v=>new T.Vector3(...v)))
 add(new T.TubeGeometry(tail,14,.075,10),ginger,0,0,0)
 oval(ivory,1.19,-1.312,1.62,.091,.074,.075)
 
 const scene = new T.Scene()
-for (const [color, list] of parts) {
-  const material = new T.MeshStandardMaterial({ color, roughness: color===wood ? .53 : .78 })
-  if ([mint,glow].includes(color)) material.emissive.setHex(color).multiplyScalar(1.9)
-  scene.add(new T.Mesh(mergeVertices(mergeGeometries(list)), material))
+function assemble(parent, pieces, origin = new T.Vector3()) {
+  for (const [color, list] of pieces) {
+    const material = new T.MeshStandardMaterial({ color, roughness: color===wood ? .53 : .78 })
+    if ([mint,glow].includes(color)) material.emissive.setHex(color).multiplyScalar(1.9)
+    const geometry = mergeVertices(mergeGeometries(list))
+    geometry.translate(-origin.x, -origin.y, -origin.z)
+    parent.add(new T.Mesh(geometry, material))
+  }
 }
+assemble(scene, furniture)
+// Keep the neck and eyelids in local coordinates so they can move independently.
+const neck = new T.Group()
+neck.name = 'CatHead'
+neck.position.set(1.01,-1.21,1.32)
+scene.add(neck)
+assemble(neck, head, neck.position)
+const lids = new T.Group()
+lids.name = 'CatEyes'
+const center = new T.Vector3(.895,-1.184,1.621)
+lids.position.copy(center).sub(neck.position)
+neck.add(lids)
+assemble(lids, eyes, center)
 const data = await new GLTFExporter().parseAsync(scene, { binary:true })
 await mkdir('public', { recursive:true })
 await MeshoptEncoder.ready

@@ -1,4 +1,4 @@
-import React, { Suspense, useLayoutEffect, useState } from 'react'
+import React, { Suspense, useLayoutEffect, useRef, useState } from 'react'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { stops } from './stops.js'
@@ -19,13 +19,36 @@ const curve = key => new CatmullRomCurve3(stops.map(stop => new Vector3(...stop[
 const path = curve('eye')
 const focus = curve('target')
 
-function CameraRig({ onStop }) {
+function CameraRig({ onStop, controls }) {
   const { get, size } = useThree()
 
   useLayoutEffect(() => {
     const { camera, invalidate } = get()
     const aim = new Vector3()
     const playhead = { progress: 0 }
+    const offset = { x: 0, y: 0 }
+    const fine = matchMedia('(hover: hover) and (pointer: fine)')
+    const targets = [
+      new Vector3(-1.01, 1.38, 0),
+      new Vector3(0, .72, .25),
+      new Vector3(1.16, -1.17, 1.45),
+    ]
+    const point = new Vector3()
+    function placeControls() {
+      const layer = controls.current
+      if (!layer) return
+      layer.inert = playhead.progress > .075
+      if (layer.inert) return
+      camera.updateMatrixWorld()
+      const unit = size.height * camera.zoom / 6.25
+      layer.style.setProperty('--unit', unit + 'px')
+      targets.forEach((target, i) => {
+        point.copy(target).project(camera)
+        const button = layer.children[i]
+        button.style.left = (point.x + 1) * 50 + '%'
+        button.style.top = (1 - point.y) * 50 + '%'
+      })
+    }
     function renderPose() {
       const segments = stops.length - 1
       const phase = playhead.progress * segments * 2 * Math.PI
@@ -34,10 +57,26 @@ function CameraRig({ onStop }) {
       path.getPoint(t, camera.position)
       camera.position.z += (1 - Math.cos(phase)) * 0.95
       focus.getPoint(t, aim)
+      const weight = Math.max(0, 1 - playhead.progress * segments)
+      camera.position.x += offset.x * weight
+      camera.position.y += offset.y * weight
       camera.lookAt(aim)
+      placeControls()
       onStop(Math.round(playhead.progress * segments))
       invalidate()
     }
+
+    function move(x, y) {
+      gsap.to(offset, { x, y, duration: .55, ease: 'power2.out', overwrite: true, onUpdate: renderPose })
+    }
+    function follow(event) {
+      if (fine.matches && event.pointerType === 'mouse' && playhead.progress < .25) {
+        move((event.clientX / innerWidth - .5) * .58, (.5 - event.clientY / innerHeight) * .38)
+      }
+    }
+    function center() { move(0, 0) }
+    window.addEventListener('pointermove', follow)
+    document.documentElement.addEventListener('pointerleave', center)
 
     // Keep a minimum horizontal field of view on narrow screens.
     camera.zoom = Math.min(1, size.width / size.height / 1.22)
@@ -50,22 +89,39 @@ function CameraRig({ onStop }) {
     })
     renderPose()
     return () => {
+      window.removeEventListener('pointermove', follow)
+      document.documentElement.removeEventListener('pointerleave', center)
+      gsap.killTweensOf(offset)
       tween.scrollTrigger.kill()
       tween.kill()
       ScrollTrigger.clearScrollMemory()
     }
-  }, [get, size.width, size.height, onStop])
+  }, [get, size.width, size.height, onStop, controls])
 
   return null
 }
 
-function Desk() {
+function Desk({ awake }) {
+  const initialized = useRef(false)
+  const invalidate = useThree(state => state.invalidate)
   const { scene } = useLoader(GLTFLoader, '/desk.glb', loader => loader.setMeshoptDecoder(MeshoptDecoder))
   useLayoutEffect(() => {
     scene.traverse(object => {
       if (object.isMesh) object.castShadow = object.receiveShadow = true
     })
   }, [scene])
+  useLayoutEffect(() => {
+    const head = scene.getObjectByName('CatHead')
+    const eyes = scene.getObjectByName('CatEyes')
+    const animation = gsap.timeline({ onUpdate: invalidate })
+    animation.to(head.position, { y: awake ? -1.10 : -1.21, duration: .45, ease: 'power2.inOut' }, 0)
+      .to(head.rotation, { x: awake ? -.31 : 0, y: awake ? .25 : 0, z: awake ? -.14 : 0, duration: .55 }, 0)
+      .to(eyes.scale, { y: awake ? 1 : .22, x: awake ? 1 : 1.45, duration: .2 }, 0)
+    if (awake) animation.to(eyes.scale, { y: .15, yoyo: true, repeat: 1, duration: .085 }, .8)
+    if (!initialized.current) animation.progress(1)
+    initialized.current = true
+    return () => animation.kill()
+  }, [scene, awake, invalidate])
   return <primitive object={scene} />
 }
 
@@ -99,7 +155,7 @@ function Display({ stop, compact }) {
   )
 }
 
-export default function World({ onStop, onReady }) {
+export default function World({ onStop, onReady, controls, night, awake }) {
   const [query] = useState(() => matchMedia('(max-width: 800px), (pointer: coarse)'))
   const [compact, setCompact] = useState(query.matches)
   useLayoutEffect(() => {
@@ -109,17 +165,17 @@ export default function World({ onStop, onReady }) {
   }, [query])
   return (
       <Canvas shadows dpr={[1, compact ? 1.25 : 1.5]} flat frameloop="demand" camera={{ fov: 45 }}>
-        <CameraRig onStop={onStop} />
-        <fog attach="fog" args={['#ffddb0', 8.35, 12]} />
-        <hemisphereLight args={['#ffefdb', '#ffc89a', 1.14]} />
-        <pointLight position={[-0.87, 1.08, 0.32]} color="#ff9c42" intensity={0.78} distance={2.4} />
-        <directionalLight position={[-4, 6, 4]} color="#ffe9cf" intensity={2.55}
+        <CameraRig onStop={onStop} controls={controls} />
+        <fog attach="fog" args={[night ? '#24233d' : '#ffddb0', 8.35, 12]} />
+        <hemisphereLight args={night ? ['#7383f8', '#dc9968', .72] : ['#ffefdb', '#ffc89a', 1.14]} />
+        <pointLight position={[-0.87, 1.08, 0.32]} color="#ff9c42" intensity={night ? 2.25 : .78} distance={3.5} />
+        <directionalLight position={[-4, 6, 4]} color="#ffe9cf" intensity={night ? .54 : 2.55}
           castShadow key={String(compact)} shadow-mapSize={compact ? [512, 512] : [1024, 1024]} shadow-normalBias={0.012}
           shadow-camera-left={-2.5} shadow-camera-right={2.5}
           shadow-camera-top={2.5} shadow-camera-bottom={-2.5} />
-        <directionalLight position={[3, 3, -4]} color="#fff2df" intensity={1.65} />
+        <directionalLight position={[3, 3, -4]} color={night ? "#869cff" : "#fff2df"} intensity={night ? 2.7 : 1.65} />
         <Suspense fallback={null}>
-          <Desk />
+          <Desk awake={awake} />
           <StudioEffects compact={compact} onReady={onReady} />
         </Suspense>
         {stops.slice(1).map(stop => <Display compact={compact} key={stop.id + compact} stop={stop} />)}
