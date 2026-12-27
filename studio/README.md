@@ -2,9 +2,9 @@
 
 Run `npm ci` and `npm run dev` here. This standalone Vite prototype leaves the Next.js homepage in place.
 
-The camera moves through a dark studio. Each box stands in for a future screen. Text is planned for a later pass.
+The camera moves through a dark studio. HTML captions follow the camera playhead. The screens are workflow illustrations.
 
-| Scroll | View | Future HTML |
+| Scroll | View | Caption |
 | --- | --- | --- |
 | 0% | Wide opening on the desk | Vishesh Jangid · Full-stack developer |
 | 25% | Glide right and inward to a wide screen | API Rate Limiting Gateway |

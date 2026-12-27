@@ -1,10 +1,17 @@
-import React, { Suspense, useLayoutEffect } from 'react'
+import React, { Suspense, useLayoutEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Canvas, useLoader, useThree } from '@react-three/fiber'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { CatmullRomCurve3, Vector3 } from 'three'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+
+import { profile, projects } from '../lib/portfolio.ts'
+import resume from '../public/resume.pdf?url'
+import '@fontsource-variable/fraunces/index.css'
+import '@fontsource-variable/manrope/index.css'
+import { screenTexture } from './screens.js'
+import './studio.css'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -20,7 +27,7 @@ const curve = key => new CatmullRomCurve3(stops.map(stop => new Vector3(...stop[
 const path = curve('eye')
 const focus = curve('target')
 
-function CameraRig() {
+function CameraRig({ onStop }) {
   const { get, size } = useThree()
 
   useLayoutEffect(() => {
@@ -36,6 +43,7 @@ function CameraRig() {
       camera.position.z += (1 - Math.cos(phase)) * 0.95
       focus.getPoint(t, aim)
       camera.lookAt(aim)
+      onStop(Math.round(playhead.progress * segments))
       invalidate()
     }
 
@@ -53,7 +61,7 @@ function CameraRig() {
       tween.scrollTrigger.kill()
       tween.kill()
     }
-  }, [get, size.width, size.height])
+  }, [get, size.width, size.height, onStop])
 
   return null
 }
@@ -70,11 +78,17 @@ function Desk() {
 
 function Display({ stop }) {
   const [width, height, depth] = stop.size
+  const [screen] = useState(() => screenTexture(stop.id, width / height))
+  useLayoutEffect(() => () => screen.dispose(), [screen])
   return (
     <group position={stop.target}>
       <mesh>
         <boxGeometry args={stop.size} />
         <meshLambertMaterial color={stop.color} />
+      </mesh>
+      <mesh position={[0, 0, depth / 2 + 0.005]}>
+        <planeGeometry args={[width - .13, height - .13]} />
+        <meshBasicMaterial map={screen} toneMapped={false} />
       </mesh>
       <mesh position={[0, -height / 2 - 0.25, 0]}>
         <boxGeometry args={[width + 0.35, 0.5, depth + 0.45]} />
@@ -84,11 +98,10 @@ function Display({ stop }) {
   )
 }
 
-createRoot(document.getElementById('root')).render(
-  <main style={{ height: `${stops.length * 100}dvh` }}>
-    <div style={{ position: 'sticky', top: 0, height: '100dvh' }}>
+function Scene({ onStop }) {
+  return (
       <Canvas shadows frameloop="demand" camera={{ fov: 45 }}>
-        <CameraRig />
+        <CameraRig onStop={onStop} />
         <ambientLight intensity={0.65} />
         <directionalLight position={[-4, 6, 4]} color="#ffdfb5" intensity={3.5}
           castShadow shadow-mapSize={[1024, 1024]} shadow-normalBias={0.012}
@@ -98,6 +111,114 @@ createRoot(document.getElementById('root')).render(
         <Suspense fallback={null}><Desk /></Suspense>
         {stops.slice(1).map(stop => <Display key={stop.id} stop={stop} />)}
       </Canvas>
-    </div>
-  </main>,
-)
+  )
+}
+const featured = stops.slice(1).map(stop => projects.find(project => project.id === stop.id))
+
+function External({ href, children, className }) {
+  return <a className={className} href={href} target="_blank" rel="noreferrer">{children} <span aria-hidden="true">↗</span></a>
+}
+
+function Header({ plain }) {
+  return (
+    <header>
+      <a className="mark" href="#home" onClick={() => window.scrollTo(0, 0)} aria-label="Vishesh Jangid home">vj<b>.</b></a>
+      <nav aria-label="Portfolio">
+        <a href="#projects">Projects</a>
+        <External href={profile.github}>GitHub</External>
+        <External href={resume}>Résumé</External>
+      </nav>
+      <a className="toggle" href={plain ? '#home' : '#projects'}>{plain ? 'View 3D' : 'Skip 3D'}</a>
+    </header>
+  )
+}
+
+function ProjectCopy({ project }) {
+  return (
+    <>
+      <div className="label">Project {project.number} / {project.category}</div>
+      <h2>{project.name}<b>.</b></h2>
+      <p>{project.description}</p>
+      <div className="stack">{project.stack.join(' · ')}</div>
+      <div className="actions">
+        <External className="primary" href={project.repository}>Source code</External>
+        {project.live && <External href={project.live.href}>{project.live.label}</External>}
+      </div>
+    </>
+  )
+}
+
+function Intro({ plain }) {
+  return (
+    <>
+      <div className="label">Full-stack developer · {profile.location}</div>
+      <h1>{profile.name}<b>.</b></h1>
+      <div className="actions">
+        {!plain && <button className="primary" onClick={() => goTo(1)}>Explore work <span>↓</span></button>}
+        <a href={`mailto:${profile.email}`}>Get in touch <span aria-hidden="true">↗</span></a>
+      </div>
+    </>
+  )
+}
+
+function goTo(index) {
+  const distance = document.documentElement.scrollHeight - window.innerHeight
+  window.scrollTo({ top: distance * index / (stops.length - 1), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+}
+
+function Gallery() {
+  const [index, setIndex] = useState(0)
+  const project = featured[index - 1]
+  return (
+    <main style={{ height: `${stops.length * 100}dvh` }}>
+      <div className="viewport">
+        <div className="stage" aria-hidden="true"><Scene onStop={setIndex} /></div>
+        <div className="copy" aria-live="polite" aria-atomic="true">
+          <div className="caption" key={index}>
+            {project ? <ProjectCopy project={project} /> : <Intro />}
+          </div>
+        </div>
+        <footer>
+          <div className="steps" aria-label="Scene navigation">
+            {[profile, ...featured].map((item, i) => (
+              <button key={item.name} aria-label={item.name} title={item.name}
+                aria-current={index === i ? 'step' : undefined} onClick={() => goTo(i)}>
+                {String(i).padStart(2, '0')}
+              </button>
+            ))}
+          </div>
+          <button className="advance" onClick={() => goTo(index === featured.length ? 0 : index + 1)}>
+            {index === featured.length ? 'Back to top ↑' : index ? 'Next project ↓' : 'Scroll to explore ↓'}
+          </button>
+        </footer>
+      </div>
+    </main>
+  )
+}
+
+function Portfolio() {
+  const [plain, setPlain] = useState(location.hash === '#projects')
+  useLayoutEffect(() => {
+    function changeView() {
+      setPlain(location.hash === '#projects')
+      window.scrollTo(0, 0)
+    }
+    window.addEventListener('hashchange', changeView)
+    return () => window.removeEventListener('hashchange', changeView)
+  }, [])
+  return (
+    <>
+      <Header plain={plain} />
+      {plain ? (
+        <main className="directory">
+          <Intro plain />
+          <div className="grid">
+            {featured.map(project => <article key={project.id}><ProjectCopy project={project} /></article>)}
+          </div>
+        </main>
+      ) : <Gallery />}
+    </>
+  )
+}
+
+createRoot(document.getElementById('root')).render(<Portfolio />)
