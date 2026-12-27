@@ -20,7 +20,16 @@ References for the 3D viewport and spatial navigation
 - [Codex Modeling Studio](https://developers.openai.com/showcase/codex-modeling-studio)
 - [Bruno Simon](https://bruno-simon.com/)
 
-Run `node desk.mjs` from this directory to rebuild the original desk model in `public/desk.glb`.
+## Editing the Digital Atelier
+
+Open `art/Digital Atelier.blend` in Blender 4.5 LTS. Keep the CatHead and CatEyes pivots for the wake animation. After saving your changes, run these commands from `studio` with Blender on your PATH.
+
+```sh
+blender -b "art/Digital Atelier.blend" --python-exit-code 1 --python art/export.py
+node desk.mjs
+```
+
+The background export batches objects by material, preserving the editable file. The intermediate `art/atelier.raw.glb` stays local. To regenerate the original scene from scratch, run `blender -b --factory-startup --python-exit-code 1 --python art/atelier.py` before exporting. This overwrites the .blend file, including any manual edits.
 
 ## Rendering modes
 

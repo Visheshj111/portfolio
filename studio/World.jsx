@@ -30,14 +30,15 @@ function CameraRig({ onStop, controls, card }) {
     const offset = { x: 0, y: 0 }
     const portrait = matchMedia('(max-aspect-ratio: 1/1)').matches
     const baseZoom = Math.min(1, size.width / size.height / 1.22)
+    const deskZoom = Math.min(1.91, 1.43 * size.width / size.height)
     const fine = matchMedia('(hover: hover) and (pointer: fine)')
     const targets = [
-      new Vector3(-.36, 2.12, -.62),
-      new Vector3(.978, 2.245, -.82),
-      new Vector3(-1.01, 1.38, 0),
-      new Vector3(0, .72, .25),
-      new Vector3(-.03, .055, .49),
-      new Vector3(1.16, -1.17, 1.45),
+      new Vector3(-.4, 2.47, -.62),
+      new Vector3(1.365, 2.535, -.74),
+      new Vector3(-1.44, 1.695, -.015),
+      new Vector3(-.29, .894, .29),
+      new Vector3(-.33, .15, .58),
+      new Vector3(1.045, -1.116, 1.52),
     ]
     const point = new Vector3()
     function placeControls() {
@@ -46,7 +47,7 @@ function CameraRig({ onStop, controls, card }) {
       layer.inert = playhead.progress * (stops.length - 1) > .3
       if (layer.inert) return
       camera.updateMatrixWorld()
-      const unit = size.height * camera.zoom / 6.25
+      const unit = size.height * camera.zoom / 10.65
       layer.style.setProperty('--unit', unit + 'px')
       layer.classList.toggle('tight', unit < 62)
       targets.forEach((target, i) => {
@@ -75,7 +76,13 @@ function CameraRig({ onStop, controls, card }) {
       const reveal = arrival * arrival * (3 - 2 * arrival)
       card.current?.position.setY(.07 + 1.23 * reveal)
       const framing = portrait ? Math.min(t * segments, 1) * (1 - reveal) : 0
-      camera.zoom = baseZoom * (1 - .15 * framing)
+      const intro = Math.max(0, 1 - t * segments)
+      camera.zoom = (baseZoom + (deskZoom - baseZoom) * intro) * (1 - .15 * framing)
+      const fog = get().scene.fog
+      if (fog) {
+        fog.near = 8.35 + intro * 6.75
+        fog.far = 12 + intro * 7.5
+      }
       camera.setViewOffset(size.width, size.height, 0, size.height * .073 * framing, size.width, size.height)
       camera.lookAt(aim)
       placeControls()
@@ -202,13 +209,13 @@ export default function World({ onStop, onReady, ready, controls, night, awake }
       <Canvas shadows="percentage" dpr={[1, compact ? 1.25 : 1.5]} flat frameloop="demand" camera={{ fov: 45 }}>
         <CameraRig onStop={onStop} controls={controls} card={card} />
         <fog attach="fog" args={[night ? '#24233d' : '#ffddb0', 8.35, 12]} />
-        <hemisphereLight args={night ? ['#7383f8', '#dc9968', .72] : ['#ffefdb', '#ffc89a', 1.14]} />
-        <pointLight position={[-0.87, 1.08, 0.32]} color="#ff9c42" intensity={night ? 2.25 : .78} distance={3.5} />
-        <directionalLight position={[-4, 6, 4]} color="#ffe9cf" intensity={night ? .54 : 2.55}
+        <hemisphereLight args={night ? ['#7383f8', '#dc9968', .72] : ['#ffefdb', '#ffc89a', 1.27]} />
+        <pointLight position={[-1.26, 1.29, .14]} color="#ff9c42" intensity={night ? 1.87 : .39} distance={3.5} />
+        <directionalLight position={[5.6, 6, 3]} color="#ffe9cf" intensity={night ? .54 : 2.55}
           castShadow key={String(compact)} shadow-mapSize={compact ? [512, 512] : [1024, 1024]} shadow-normalBias={0.012}
-          shadow-camera-left={-2.5} shadow-camera-right={2.5}
-          shadow-camera-top={2.5} shadow-camera-bottom={-2.5} />
-        <directionalLight position={[3, 3, -4]} color={night ? "#869cff" : "#fff2df"} intensity={night ? 2.7 : 1.65} />
+          shadow-camera-left={-4} shadow-camera-right={4}
+          shadow-camera-top={4} shadow-camera-bottom={-4} />
+        <directionalLight position={[-3, 3, -4]} color={night ? "#869cff" : "#fff2df"} intensity={night ? 2.7 : 1.65} />
         <Suspense fallback={null}>
           <Desk awake={awake} />
           <StudioEffects compact={compact} onReady={onReady} />

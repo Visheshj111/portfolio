@@ -1,5 +1,5 @@
 export const stops = [
-  { id: 'intro', target: [0, .37, .4], eye: [2.52, 2.25, 7.45] },
+  { id: 'intro', target: [0, .34, .31], eye: [4.33, 2.74, 12.65] },
   { id: 'queueshield', target: [7, -.12, -2], eye: [6.47, .28, 3.4], size: [3.48, 2.66, .42] },
   { id: 'claude', target: [14, .19, -3], eye: [14.51, .42, 2.72], size: [2.09, 2.95, .4] },
   { id: 'eld', target: [21, -.15, -1], eye: [20.49, .3, 4.25], size: [4, 2.21, .45] },

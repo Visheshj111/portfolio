@@ -2,7 +2,7 @@
   font: 500 16px 'Manrope Variable', sans-serif;
   color: #391c10;
   --accent: #bc3c08;
-  --edge: clamp(22px, 6vw, 120px);
+  --edge: clamp(22px, 4vw, 120px);
   --serif: 'Fraunces Variable', Georgia, serif;
 }
 * { box-sizing: border-box; }
@@ -27,7 +27,11 @@ nav { gap: 3vw; margin-left: auto; }
   filter: blur(13px);
   pointer-events: none;
 }
-.stage { position: absolute; right: 0; top: 6%; width: 55%; height: 87%; pointer-events: none; mask-image: linear-gradient(90deg, transparent, black 8%), linear-gradient(transparent, black 10%, black 95%, transparent); mask-composite: intersect; }
+.stage { position: absolute; right: 0; top: 5%; width: 58%; height: 90%; pointer-events: none; mask-image: linear-gradient(90deg, transparent, black 4%), linear-gradient(transparent, black 7%, black 97%, transparent); mask-composite: intersect; }
+@media (min-aspect-ratio: 1.4) and (min-height: 541px) {
+  .stage { width: 62%; height: 94%; top: 3%; }
+  .viewport .enlarge { left: 69%; }
+}
 .copy { position: absolute; inset: 12% 53% 12% var(--edge); display: grid; align-items: center; }
 .caption { animation: reveal .32s ease-out; }
 @keyframes reveal { from { opacity: 0; transform: translateY(12px); } }
@@ -35,6 +39,8 @@ nav { gap: 3vw; margin-left: auto; }
 .label { color: var(--accent); }
 h1, h2 { font-family: var(--serif); font-weight: 700; letter-spacing: -.065em; margin: .22em 0; line-height: .92; text-wrap: balance; }
 h1 { font-size: min(10.2vw, 18dvh); max-width: 6em; }
+.copy h1 { font-weight: 850; line-height: .87; }
+.copy:has(h1) .label { font: 800 clamp(15px, 1.85vw, 32px)/1.3 var(--serif); color: inherit; letter-spacing: -.035em; text-transform: none; }
 h2 { font-size: min(5.8vw, 10dvh); line-height: 1; }
 p { color: #4d3023; font-size: clamp(15px, 1.25vw, 21px); line-height: 1.6; max-width: 45ch; }
 .stack { font-size: 13px; color: #6c422c; }
@@ -107,6 +113,14 @@ header.solid { background: #ffebce; }
   transform: rotate(4deg);
 }
 .stage[data-ready="false"] { opacity: 0; }
+.stage:has(.hotspots:not([inert]))::before {
+  left: -4%;
+  width: 100%;
+  bottom: 5%;
+  height: 14%;
+  transform: rotate(7deg);
+  background: radial-gradient(ellipse, #67300999 10%, #803a1138 56%, transparent 71%);
+}
 .stage[data-ready="true"] { transition: opacity .45s ease-out; }
 .loader {
   position: absolute;
