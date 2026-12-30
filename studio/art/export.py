@@ -6,8 +6,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 scene = bpy.context.scene
+projects = 'queueshield' in scene.objects
 pivots = {'CatHead','CatEyes','CatChest','MonsteraRoot','ShelfVine','DeskVine',
           'Caret','Token0','Token1','Token2'}
+if projects:
+    pivots = {'queueshield','claude','eld','olivier'}
 
 def bake_contacts(objects):
     """Bake nearby occlusion into vertex colors, keeping direct lights dynamic."""
@@ -68,7 +71,8 @@ def export():
     bake_contacts([obj for obj in scene.objects if obj.type=='MESH'])
     for obj in scene.objects:
         if obj.type=='MESH' or obj.name in pivots: obj.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=str(ROOT/'atelier.raw.glb'),export_format='GLB',use_selection=True,
+    output = 'projects.raw.glb' if projects else 'atelier.raw.glb'
+    bpy.ops.export_scene.gltf(filepath=str(ROOT/output),export_format='GLB',use_selection=True,
         export_vertex_color='ACTIVE', export_image_format='JPEG', export_jpeg_quality=82,
         export_animations=False,export_cameras=False,export_lights=False)
 export()

@@ -17,6 +17,21 @@ header { position: fixed; z-index: 2; height: 11dvh; min-height: 64px; top: 0; b
 nav { gap: 3vw; margin-left: auto; }
 .toggle { margin-left: 3vw; border: 1px solid #65341566; border-radius: 40px; padding: 10px 18px; }
 .viewport { position: sticky; top: 0; height: 100dvh; overflow: clip; background: radial-gradient(ellipse 48% 72% at 75% 51%, #ffd296, transparent); }
+.project-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: background-color .6s ease;
+  mask-image: radial-gradient(ellipse 45% 74% at 72% 48%, black 21%, transparent);
+}
+[data-project="queueshield"] .project-light { background-color: #83d6d7; }
+[data-project="claude"] .project-light { background-color: #ffab76; }
+[data-project="eld"] .project-light { background-color: #95d1df; }
+[data-project="olivier"] .project-light { background-color: #c5ade6; }
+[data-night="true"] .project-light { opacity: .22; }
+@media (max-aspect-ratio: 1/1) {
+  .project-light { mask-image: radial-gradient(ellipse 72% 32% at 50% 25%, black 20%, transparent); }
+}
 .viewport::before {
   content: "";
   position: absolute;
@@ -413,7 +428,7 @@ body:has([data-night="true"]) .books summary span { border-color: #25243a; }
   .enlarge { left: 50%; bottom: 54%; font-size: 12px; padding: 8px 14px; }
 }
 @media (max-height: 650px) and (orientation: portrait) {
-  .enlarge { bottom: 58%; }
+  .enlarge { bottom: 56.5%; }
 }
 
 @media (min-aspect-ratio: 1.001) and (max-width: 1000px) {

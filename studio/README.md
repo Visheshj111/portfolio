@@ -7,10 +7,10 @@ The camera moves through a sunlit studio. HTML captions follow the camera playhe
 | Scroll | View | Caption |
 | --- | --- | --- |
 | 0% | Wide opening on the desk | Vishesh Jangid · Full-stack developer |
-| 20% | Glide right and inward to a wide screen | API Rate Limiting Gateway |
-| 40% | Cross right to a portrait panel | Claude Usage |
-| 60% | Arc outward toward the daily log | ELD Trip Planner |
-| 80% | Settle at eye level on the final display | Olivier |
+| 20% | Server racks with patch cables and request indicators | API Rate Limiting Gateway |
+| 40% | A reset dial, hourglass and token stacks | Claude Usage |
+| 60% | A log board above a mountain highway | ELD Trip Planner |
+| 80% | A laptop with contact cards and an archive | Olivier |
 | 100% | Lift a letter from the envelope | Experience and contact |
 
 The header links to the project directory, GitHub and résumé. Skip 3D switches to the same directory.
@@ -30,6 +30,17 @@ node desk.mjs
 ```
 
 The background export batches objects by material, preserving the editable file. The intermediate `art/atelier.raw.glb` stays local. To regenerate the original scene from scratch, run `blender -b --factory-startup --python-exit-code 1 --python art/atelier.py` before exporting. This overwrites the .blend file, including any manual edits.
+
+## Editing the project environments
+
+The four collections in `art/Project Worlds.blend` share their root names with `stops.js`. Keep each root at the local center of its display. The web app positions these groups along the camera path and adds the screenshot surfaces. To publish saved Blender edits to the local Vite project, run:
+
+```sh
+blender -b "art/Project Worlds.blend" --python-exit-code 1 --python art/export.py
+node desk.mjs --projects
+```
+
+To regenerate the source file, run `blender -b --factory-startup --python-exit-code 1 --python art/projects.py` before exporting. This replaces any manual edits. Both generators use the materials and geometry helpers in `art/kit.py`.
 
 ## Rendering modes
 

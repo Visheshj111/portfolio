@@ -19,8 +19,9 @@ gsap.registerPlugin(ScrollTrigger)
 const curve = key => new CatmullRomCurve3(stops.map(stop => new Vector3(...stop[key])))
 const path = curve('eye')
 const focus = curve('target')
+const sunOffset = new Vector3(6.3, 5, 3.8)
 
-function CameraRig({ onStop, controls, card }) {
+function CameraRig({ onStop, controls, card, sun }) {
   const { get, size } = useThree()
 
   useLayoutEffect(() => {
@@ -65,9 +66,14 @@ function CameraRig({ onStop, controls, card }) {
       const t = playhead.progress - 0.83 * Math.sin(phase) / (segments * 2 * Math.PI)
       path.getPoint(t, camera.position)
       const arc = Math.sin(phase * .5) * travel
-      camera.position.z += 1.9 * travel
+      camera.position.z += 3.1 * travel
       camera.position.y += .57 * travel + .22 * arc
       focus.getPoint(t, aim)
+      if (sun.current) {
+        sun.current.target.position.copy(aim)
+        sun.current.target.updateMatrixWorld()
+        sun.current.position.copy(aim).add(sunOffset)
+      }
       aim.y -= .08 * travel
       aim.x += .34 * Math.sin(phase) * travel
       const weight = Math.max(0, 1 - playhead.progress * segments)
@@ -82,10 +88,11 @@ function CameraRig({ onStop, controls, card }) {
       camera.zoom = (baseZoom + (deskZoom - baseZoom) * intro) * (1 - .15 * framing)
       const fog = get().scene.fog
       if (fog) {
-        fog.near = 8.35 + intro * 6.75
-        fog.far = 12 + intro * 7.5
+        fog.near = 8.35 + intro * 6.75 + travel * 2
+        fog.far = 12 + intro * 7.5 + travel * 3
       }
-      camera.setViewOffset(size.width, size.height, 0, size.height * (.073 * framing + (portrait ? 0 : .052 * Math.max(0, 1 - Math.abs(t * segments - 2)))), size.width, size.height)
+      const lift = portrait ? .073 * framing : .047 * (1 - intro) * (1 - reveal)
+      camera.setViewOffset(size.width, size.height, 0, size.height * lift, size.width, size.height)
       camera.lookAt(aim)
       camera.rotateZ(.012 * arc)
       placeControls()
@@ -200,6 +207,26 @@ function Desk({ awake, animate, compact }) {
   return <primitive object={scene} />
 }
 
+// Keep the screenshots and navigation available if the optional scenery fails.
+class SceneryBoundary extends React.Component {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  render() { return this.state.failed ? null : this.props.children }
+}
+
+function ProjectWorlds() {
+  const { scene } = useLoader(GLTFLoader, '/projects.glb', loader => loader.setMeshoptDecoder(MeshoptDecoder))
+  useLayoutEffect(() => {
+    for (const stop of projectStops) {
+      scene.getObjectByName(stop.id).position.fromArray(stop.target)
+    }
+    scene.traverse(object => {
+      if (object.isMesh) object.castShadow = object.receiveShadow = true
+    })
+  }, [scene])
+  return <primitive object={scene} />
+}
+
 function Display({ stop, ready }) {
   const [width, height, depth] = stop.size
   const [preview, setPreview] = useState(null)
@@ -223,10 +250,10 @@ function Display({ stop, ready }) {
     }
   }, [stop.id, ready, invalidate])
   return (
-    <group position={stop.target}>
-      <mesh>
+    <group position={[stop.target[0], stop.target[1] + (stop.elevation ?? 0), stop.target[2]]}>
+      <mesh castShadow={stop.id !== 'claude'} receiveShadow>
         <roundedBoxGeometry args={[...stop.size, 2, .11]} />
-        <meshStandardMaterial color="#ffe4be" />
+        <meshStandardMaterial color={stop.shell} roughness={.36} />
       </mesh>
       <mesh position={[0, 0, depth / 2]}>
         <roundedBoxGeometry args={[width - .12, height - .12, .065, 2, .03]} />
@@ -236,20 +263,13 @@ function Display({ stop, ready }) {
         <planeGeometry args={[width - .2, height - .2]} />
         {preview ? <shaderMaterial {...screenShader} uniforms={{ preview: { value: preview } }} /> : <meshBasicMaterial color="#251d1a" />}
       </mesh>
-      <mesh position={[0, -height / 2 - .17, 0]}>
-        <roundedBoxGeometry args={[.44, .4, .23, 1, .04]} />
-        <meshStandardMaterial color="#88543a" />
-      </mesh>
-      <mesh position={[0, -height / 2 - .39, 0]}>
-        <roundedBoxGeometry args={[1.36, .14, .73, 2, .069]} />
-        <meshStandardMaterial color="#ee642b" />
-      </mesh>
     </group>
   )
 }
 
 export default function World({ onStop, onReady, ready, controls, night, awake, animate }) {
   const card = useRef(null)
+  const sun = useRef(null)
   const [query] = useState(() => matchMedia('(max-width: 800px), (pointer: coarse)'))
   const [compact, setCompact] = useState(query.matches)
   useLayoutEffect(() => {
@@ -259,11 +279,11 @@ export default function World({ onStop, onReady, ready, controls, night, awake, 
   }, [query])
   return (
       <Canvas shadows="percentage" dpr={[1, compact ? 1.25 : 1.5]} flat frameloop="demand" camera={{ fov: 45 }}>
-        <CameraRig onStop={onStop} controls={controls} card={card} />
+        <CameraRig onStop={onStop} controls={controls} card={card} sun={sun} />
         <fog attach="fog" args={[night ? '#24233d' : '#ffddb0', 8.35, 12]} />
         <hemisphereLight args={night ? ['#91a6ff', '#c38266', .87] : ['#fff5e5', '#ffc597', 1.14]} />
         <pointLight position={[-1.19, 1.17, .19]} color="#ffaf52" intensity={night ? 2.1 : .24} distance={3.5} />
-        <directionalLight position={[6.3, 5, 3.8]} color={night ? '#afbdff' : '#fff0d5'} intensity={night ? .8 : 3.05}
+        <directionalLight ref={sun} color={night ? '#afbdff' : '#fff0d5'} intensity={night ? .8 : 3.05}
           shadow-radius={compact ? 1.8 : 3.6}
           castShadow key={String(compact)} shadow-mapSize={compact ? [512, 512] : [1024, 1024]} shadow-normalBias={0.012}
           shadow-camera-left={-4} shadow-camera-right={4}
@@ -274,6 +294,7 @@ export default function World({ onStop, onReady, ready, controls, night, awake, 
           <StudioEffects compact={compact} night={night} onReady={onReady} />
         </Suspense>
         <Letter position={stops.at(-1).target} card={card} night={night} />
+        {ready && <SceneryBoundary><Suspense fallback={null}><ProjectWorlds /></Suspense></SceneryBoundary>}
         {projectStops.map(stop => <Display ready={ready} key={stop.id} stop={stop} />)}
       </Canvas>
   )

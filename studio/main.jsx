@@ -147,7 +147,8 @@ function Gallery({ openPanel, panel }) {
   const closing = index === lastStop
   return (
     <main style={{ height: `${stops.length * 100}dvh` }}>
-      <div className="viewport" id="home" data-night={night}>
+      <div className="viewport" id="home" data-night={night} data-project={project?.id}>
+        <div className="project-light" aria-hidden="true" />
         <Scene openPanel={openPanel} onStop={setIndex} night={night} toggleNight={() => setNight(!night)}
           animate={!index && !paused && !panel} />
         {project && <PreviewButton project={project} openPanel={openPanel} />}
