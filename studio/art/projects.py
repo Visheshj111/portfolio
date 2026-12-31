@@ -38,6 +38,8 @@ slab('Light strip',aqua,(0,-1.88,0),5.54,.044,2.12,.31,.018)
 slab('Lower shell',black,(0,-1.96,0),5.48,.13,2.06,.3,.044)
 for side in [-1,1]:
     x=side*2.21
+    pulse=empty('Incoming' if side<0 else 'Outgoing',(x,0,.35))
+    ball('Packet',mint,(0,0,0),(.034,.052,.043),pulse)
     box('Rack',steel,(x,-.04,-.33),(.91,3.2,1.02),.096)
     box('Faceplate',black,(x,-.04,.18),(.803,3.02,.07),.04)
     for i in range(9):
@@ -71,8 +73,10 @@ for i in range(60):
     rod('Minute',rust if major else sand,(1.94*sin(a),.08+1.94*cos(a),-.34),
         ((1.71 if major else 1.83)*sin(a),.08+(1.71 if major else 1.83)*cos(a),-.34),.031 if major else .015)
 for a in [-1.04,1.25]:
+    hand=empty('Hour' if a<0 else 'MinuteArm',(0,.08,-.27))
     rod('Hand',coral,(0,.08,-.27),(1.66*sin(a),.08+1.66*cos(a),-.27),.043)
     disc('Tip',brass,1.66*sin(a),.08+1.66*cos(a),-.25,.093)
+    rig_since(hand)
 slab('Clock base',rust,(0,-1.81,.08),4.82,.24,1.94,.54,.075)
 slab('Trim',brass,(0,-1.695,.08),4.7,.05,1.81,.5,.02)
 box('Cradle',coral,(0,-1.55,0),(2.24,.26,.67),.09)
@@ -96,8 +100,9 @@ root=start('eld')
 slab('Earth',rust,(0,-1.8,.05),5.98,.32,2.62,.44,.09)
 slab('Verge',leaf,(0,-1.64,.05),6,.16,2.64,.44,.05)
 slab('Highway',black,(0,-1.545,.73),5.89,.067,.91,.17,.021)
+lane=empty('Lane',(0,0,0))
 for i in range(-7,8):
-    box('Lane stripe',paper,(i*.384,-1.506,1.034),(.2,.012,.038),0)
+    box('Lane stripe',paper,(i*.372,-1.506,1.034),(.2,.012,.038),0,lane)
 for x in [-1.5,1.5]:
     box('Timber',wood,(x,-1.17,0),(.21,.82,.29),.031)
 disc('Sun',material('Sunset','ffac42',.6,0,.55),1.33,1.54,-1.46,.73,.13)
@@ -108,6 +113,7 @@ for x,y,z in [(-2.42,1.06,-.52),(-2.59,.16,.12),(2.43,.82,-.62),(2.6,-.1,-.12),(
     rod('Trunk',dark,(x,-1.59,z),(x,-.87,z),.069)
     for i in range(3):
         rod('Pine',spruce if i!=1 else leaf,(x,-1.18+i*(y+1.18)*.24,z),(x,-1.18+(i*.24+.52)*(y+1.18),z),.431-.064*i,0,n=9)
+truck=empty('Truck',(0,0,0))
 box('Trailer',cream,(-.56,-1.105,.711),(1.38,.505,.496),.052)
 for i in range(13):
     box('Rib',ivory,(-1.17+i*.1,-1.1,.962),(.022,.402,.014),.005)
@@ -121,9 +127,13 @@ box('Door handle',iron,(.397,-1.218,.974),(.09,.022,.013),.006)
 box('Exhaust',iron,(.184,-1.003,.918),(.052,.421,.051),.015)
 for i in range(6):
     box('Reflector',orange,(-1.15+i*.23,-1.316,.971),(.114,.029,.014),.005)
-for x in [-1.04,-.76,.225,.743]:
+for i,x in enumerate([-1.04,-.76,.225,.743]):
+    wheel=empty('Wheel'+str(i),(x,-1.38,.727))
     disc('Tire',black,x,-1.38,.727,.134,.56)
     disc('Hubcap',ivory,x,-1.38,1.012,.068,.025)
+    box('Spoke',iron,(x,-1.38,1.027),(.108,.025,.012),.005)
+    rig_since(wheel)
+rig_since(truck)
 finish(root,2)
 
 # A portable lead-management office with index cards, tabs and a pencil cup.
@@ -145,7 +155,7 @@ for i,m in enumerate([ink,lavender,coral]):
     box('File label',paper,(-2.219,-1.19+i*.419,.225),(.382,.118,.016),.007)
     label(['01','02','03'][i],dark,(-2.219,-1.19+i*.419,.24),.099)
 for x,y,s in [(-2.09,.67,.15),(2.101,.51,-.16)]:
-    card=empty('Contact',(x,y,.18))
+    card=empty('LeftContact' if x<0 else 'RightContact',(x,y,.18))
     box('Card',paper,(0,0,0),(1.055,.7,.068),.033,card)
     ball('Avatar',lavender,(-.25,.077,.04),(.097,.097,.017),card)
     ball('Avatar',ink,(-.25,-.101,.04),(.16,.086,.017),card)

@@ -10,7 +10,9 @@ projects = 'queueshield' in scene.objects
 pivots = {'CatHead','CatEyes','CatChest','MonsteraRoot','ShelfVine','DeskVine',
           'Caret','Token0','Token1','Token2'}
 if projects:
-    pivots = {'queueshield','claude','eld','olivier'}
+    pivots = {'queueshield','claude','eld','olivier','Incoming','Outgoing','Hour',
+              'MinuteArm','Lane','Truck','Wheel0','Wheel1','Wheel2','Wheel3',
+              'LeftContact','RightContact'}
 
 def bake_contacts(objects):
     """Bake nearby occlusion into vertex colors, keeping direct lights dynamic."""

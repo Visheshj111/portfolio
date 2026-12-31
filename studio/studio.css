@@ -69,7 +69,7 @@ footer { bottom: 0; position: absolute; height: 11%; }
   .motion-control span { display: none; }
   .motion-control { margin-right: 0; }
   footer:has(.motion-control) .advance { font-size: 0; }
-  footer:has(.motion-control) .advance::after { content: "Scroll ↓"; font-size: 11px; }
+  footer:has(.motion-control) .advance::after { content: attr(data-short); font-size: 11px; }
 }
 .steps button { min-width: 42px; min-height: 42px; border-bottom: 2px solid #723f252c; }
 .steps [aria-current] { color: var(--accent); border-color: currentColor; }
@@ -135,7 +135,7 @@ header.solid { background: #ffebce; }
   transform: rotate(4deg);
 }
 .stage[data-ready="false"] { opacity: 0; }
-.stage:has(.hotspots:not([inert]))::before {
+.stage:has(.hotspots:not([inert]) .lamp)::before {
   left: -4%;
   width: 100%;
   bottom: 5%;
@@ -185,6 +185,9 @@ header.solid { background: #ffebce; }
   touch-action: manipulation;
 }
 .monitor { width: max(48px, var(--unit) * 1.42); height: max(44px, var(--unit) * 1.1); }
+.contact-pin[aria-pressed="true"]::before { content: '✓'; }
+.contact-pin:first-child::before { right: auto; left: 0; }
+.contact-pin:last-child::before { right: 0; }
 .lamp { width: max(44px, var(--unit) * .72); }
 .spot::before {
   content: '+';

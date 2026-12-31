@@ -9,8 +9,12 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
 const projects = process.argv.includes('--projects')
 const model = await io.read(projects ? 'art/projects.raw.glb' : 'art/atelier.raw.glb')
 const names = model.getRoot().listNodes().map(node => node.getName())
-for (const name of projects ? ['queueshield', 'claude', 'eld', 'olivier'] : ['CatHead', 'CatEyes', 'CatChest', 'MonsteraRoot', 'ShelfVine', 'DeskVine',
-  'Caret', 'Token0', 'Token1', 'Token2']) {
+const pivots = projects
+  ? ['queueshield', 'claude', 'eld', 'olivier', 'Incoming', 'Outgoing', 'Hour', 'MinuteArm',
+    'Lane', 'Truck', 'Wheel0', 'Wheel1', 'Wheel2', 'Wheel3', 'LeftContact', 'RightContact']
+  : ['CatHead', 'CatEyes', 'CatChest', 'MonsteraRoot', 'ShelfVine', 'DeskVine',
+    'Caret', 'Token0', 'Token1', 'Token2']
+for (const name of pivots) {
   if (!names.includes(name)) throw new Error('Missing pivot ' + name)
 }
 console.log(names.length, 'nodes;', model.getRoot().listTextures().length, 'textures')

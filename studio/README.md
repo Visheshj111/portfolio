@@ -52,7 +52,9 @@ The Blender export samples 32 rays per vertex to bake short-range ambient occlus
 
 ## Desk controls
 
-The footer pause button freezes ambient motion while keeping the desk controls available. The opening scene requests animation frames about 17 times per second on desktop and 10 on compact devices. Ambient updates stop when a panel opens, a project or contact scene is active, or the tab is hidden.
+The footer pause button freezes ambient motion across the gallery. Only the active miniature requests animation frames, up to about 17 times per second on desktop and 10 on compact devices. Ambient updates stop when a panel opens, the contact scene is active, or the tab is hidden. Each scene resumes at its previous animation time.
+
+The router lights, clock, rolling highway and floating contact cards are illustrative. The Olivier card buttons pin or release a card with click, tap, Enter or Space, even when ambient motion is paused.
 
 Select the lamp to switch between daylight and night for this gallery visit. The monitor moves to the first project. Select the cat to wake it or let it sleep. Each control accepts touch, mouse, Enter and Space. Only fine pointers move the camera, and only in the opening scene.
 

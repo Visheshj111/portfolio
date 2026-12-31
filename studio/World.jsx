@@ -2,7 +2,7 @@ import React, { Suspense, useLayoutEffect, useRef, useState } from 'react'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { projectStops, stops } from './stops.js'
-import { Canvas, extend, useLoader, useThree } from '@react-three/fiber'
+import { Canvas, extend, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { CatmullRomCurve3, Vector3 } from 'three'
 import { gsap } from 'gsap'
@@ -132,38 +132,18 @@ function CameraRig({ onStop, controls, card, sun }) {
   return null
 }
 
-function useDeskMotion(scene, animate, compact, invalidate) {
-  const elapsed = useRef(0)
+function useAmbientMotion(scene, active, compact, prepare) {
+  const invalidate = useThree(state => state.invalidate)
+  const times = useRef({})
   useLayoutEffect(() => {
-    if (!animate) return
-    const [chest, plant, shelf, desk, caret, ...words] =
-      ['CatChest', 'MonsteraRoot', 'ShelfVine', 'DeskVine', 'Caret', 'Token0', 'Token1', 'Token2']
-        .map(name => scene.getObjectByName(name))
+    if (!active) return
+    const animate = prepare(scene, active)
     let timer, previous
     function tick() {
       const now = performance.now()
-      elapsed.current += Math.min(now - previous, 150) / 1000
+      times.current[active] = (times.current[active] ?? 0) + Math.min(now - previous, 150) / 1000
       previous = now
-      const t = elapsed.current
-      chest.scale.y = 1 + .033 * (1 - Math.cos(t * 1.95))
-      const breeze = .7 * Math.sin(.91 * t) + .3 * Math.sin(1.71 * t)
-      plant.rotation.z = .021 * breeze
-      plant.rotation.x = .011 * Math.sin(t * .87)
-      shelf.rotation.z = .037 * Math.sin(.94 * t - .6)
-      desk.rotation.z = .026 * Math.sin(.87 * t - 1.1)
-
-      // Type in bursts, hold the finished line, then erase it.
-      const phase = t % 8
-      const typed = Math.min(19, Math.max(0, Math.floor(Math.min((phase - 1) * 6, (7.5 - phase) * 17))))
-      const widths = [5, 8, 4]
-      let start = 0
-      words.forEach((word, i) => {
-        word.visible = typed > start
-        word.scale.x = Math.min(1, Math.max(.001, (typed - start) / widths[i]))
-        start += widths[i] + 1
-      })
-      caret.position.x = -.734 + typed * .02125
-      caret.visible = (typed > 0 && typed < 19) || phase % 1 < .62
+      animate(times.current[active])
       invalidate()
       timer = setTimeout(tick, compact ? 100 : 60)
     }
@@ -179,14 +159,41 @@ function useDeskMotion(scene, animate, compact, invalidate) {
       clearTimeout(timer)
       document.removeEventListener('visibilitychange', sync)
     }
-  }, [animate, compact, invalidate, scene])
+  }, [active, compact, invalidate, scene, prepare])
+}
+
+function deskMotion(scene) {
+  const [chest, plant, shelf, desk, caret, ...words] =
+    ['CatChest', 'MonsteraRoot', 'ShelfVine', 'DeskVine', 'Caret', 'Token0', 'Token1', 'Token2']
+      .map(name => scene.getObjectByName(name))
+  return t => {
+    chest.scale.y = 1 + .033 * (1 - Math.cos(t * 1.95))
+    const breeze = .7 * Math.sin(.91 * t) + .3 * Math.sin(1.71 * t)
+    plant.rotation.z = .021 * breeze
+    plant.rotation.x = .011 * Math.sin(t * .87)
+    shelf.rotation.z = .037 * Math.sin(.94 * t - .6)
+    desk.rotation.z = .026 * Math.sin(.87 * t - 1.1)
+
+    // Type in bursts, hold the finished line, then erase it.
+    const phase = t % 8
+    const typed = Math.min(19, Math.max(0, Math.floor(Math.min((phase - 1) * 6, (7.5 - phase) * 17))))
+    const widths = [5, 8, 4]
+    let start = 0
+    words.forEach((word, i) => {
+      word.visible = typed > start
+      word.scale.x = Math.min(1, Math.max(.001, (typed - start) / widths[i]))
+      start += widths[i] + 1
+    })
+    caret.position.x = -.734 + typed * .02125
+    caret.visible = (typed > 0 && typed < 19) || phase % 1 < .62
+  }
 }
 
 function Desk({ awake, animate, compact }) {
   const initialized = useRef(false)
   const invalidate = useThree(state => state.invalidate)
   const { scene } = useLoader(GLTFLoader, '/desk.glb', loader => loader.setMeshoptDecoder(MeshoptDecoder))
-  useDeskMotion(scene, animate, compact, invalidate)
+  useAmbientMotion(scene, animate && 'intro', compact, deskMotion)
   useLayoutEffect(() => {
     scene.traverse(object => {
       if (object.isMesh) object.castShadow = object.receiveShadow = true
@@ -214,8 +221,82 @@ class SceneryBoundary extends React.Component {
   render() { return this.state.failed ? null : this.props.children }
 }
 
-function ProjectWorlds() {
+const contacts = ['LeftContact', 'RightContact']
+
+function projectMotion(scene, id) {
+  const node = name => scene.getObjectByName(name)
+  if (id === 'queueshield') {
+    // Trace the rack lights and the overhead cables before crossing the meter.
+    const packets = [node('Incoming'), node('Outgoing')]
+    const route = new CatmullRomCurve3([
+      [-2.01, -1.28, .35], [-2.01, .52, .35], [-2.01, 1.22, .35],
+      [-2.06, 1.66, -.25], [-1.76, 1.82, -.25], [-1.41, 1.71, -.25],
+      [-.83, 1.55, .07], [0, 1.55, .07], [.83, 1.55, .07],
+      [1.41, 1.71, -.25], [1.76, 1.82, -.25], [2.06, 1.66, -.25],
+      [2.41, 1.22, .35], [2.41, .52, .35], [2.41, -1.28, .35],
+    ].map(point => new Vector3(...point)))
+    return t => packets.forEach((packet, i) => {
+      const phase = (t * .24 + i * .5) % 1
+      route.getPointAt(phase, packet.position)
+      const size = Math.min(1, phase * 22, (1 - phase) * 22)
+      packet.scale.set(2.5 * size, 1.75 * size, size)
+    })
+  }
+  if (id === 'claude') {
+    const hour = node('Hour'), minute = node('MinuteArm')
+    minute.scale.set(1.145, 1.145, 1)
+    minute.position.z = -.21
+    return t => {
+      // One simulated hour every 24 seconds.
+      minute.rotation.z = -t * Math.PI / 12
+      hour.rotation.z = minute.rotation.z / 12
+    }
+  }
+  if (id === 'eld') {
+    const truck = node('Truck'), lane = node('Lane')
+    const wheels = [0, 1, 2, 3].map(i => node('Wheel' + i))
+    return t => {
+      const distance = t * .72
+      lane.position.x = .186 - distance % .372
+      truck.position.x = .12 + .94 * Math.sin(t * .57)
+      for (const wheel of wheels) wheel.rotation.z = -(distance + truck.position.x) / .134
+    }
+  }
+  const cards = contacts.map(node)
+  return t => cards.forEach((card, i) => {
+    const phase = t * 1.55 + i * Math.PI
+    card.rotation.z = (i ? .16 : -.15) + .068 * Math.sin(phase)
+    card.rotation.y = .14 * Math.cos(phase)
+    card.position.z = .04 + .06 * Math.sin(phase)
+  })
+}
+
+function ProjectWorlds({ active, compact, pins, selected }) {
   const { scene } = useLoader(GLTFLoader, '/projects.glb', loader => loader.setMeshoptDecoder(MeshoptDecoder))
+  const invalidate = useThree(state => state.invalidate)
+  const point = useRef(new Vector3())
+  useAmbientMotion(scene, active, compact, projectMotion)
+  useLayoutEffect(() => {
+    const timeline = gsap.timeline({ onUpdate: invalidate })
+    contacts.forEach((name, i) => {
+      const card = scene.getObjectByName(name)
+      const y = selected === i ? 1.52 : i ? .51 : .67
+      timeline.to(card.position, { y, duration: .4, ease: 'power2.inOut' }, 0)
+    })
+    return () => timeline.kill()
+  }, [scene, selected, invalidate])
+  useFrame(({ camera, size }) => {
+    if (!pins.current) return
+    contacts.forEach((name, i) => {
+      const card = scene.getObjectByName(name)
+      const p = card.getWorldPosition(point.current).project(camera)
+      const button = pins.current.children[i]
+      button.style.left = (p.x + 1) * 50 + '%'
+      button.style.top = (1 - p.y) * 50 + '%'
+      button.style.setProperty('--unit', size.height * camera.zoom / 6 + 'px')
+      button.hidden = Math.abs(p.x) > 1
+    })
+  })
   useLayoutEffect(() => {
     for (const stop of projectStops) {
       scene.getObjectByName(stop.id).position.fromArray(stop.target)
@@ -267,7 +348,7 @@ function Display({ stop, ready }) {
   )
 }
 
-export default function World({ onStop, onReady, ready, controls, night, awake, animate }) {
+export default function World({ onStop, onReady, ready, controls, night, awake, active, pins, selected }) {
   const card = useRef(null)
   const sun = useRef(null)
   const [query] = useState(() => matchMedia('(max-width: 800px), (pointer: coarse)'))
@@ -290,11 +371,13 @@ export default function World({ onStop, onReady, ready, controls, night, awake, 
           shadow-camera-top={4} shadow-camera-bottom={-4} />
         <directionalLight position={[-3, 3, -4]} color={night ? "#869cff" : "#ffe2b0"} intensity={night ? 2.9 : 1.4} />
         <Suspense fallback={null}>
-          <Desk awake={awake} animate={animate} compact={compact} />
+          <Desk awake={awake} animate={active === 'intro'} compact={compact} />
           <StudioEffects compact={compact} night={night} onReady={onReady} />
         </Suspense>
         <Letter position={stops.at(-1).target} card={card} night={night} />
-        {ready && <SceneryBoundary><Suspense fallback={null}><ProjectWorlds /></Suspense></SceneryBoundary>}
+        {ready && <SceneryBoundary><Suspense fallback={null}>
+          <ProjectWorlds active={active !== 'intro' && active} compact={compact} pins={pins} selected={selected} />
+        </Suspense></SceneryBoundary>}
         {projectStops.map(stop => <Display ready={ready} key={stop.id} stop={stop} />)}
       </Canvas>
   )
